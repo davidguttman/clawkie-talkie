@@ -1,6 +1,6 @@
 {
   "name": "clawkie-talkie",
-  "version": "1.0.7",
+  "version": "1.1.0",
   "type": "module",
   "description": "Walkie-talkie voice surface for an OpenClaw session",
   "scripts": {

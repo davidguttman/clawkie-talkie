@@ -4,9 +4,14 @@ import android.content.Context
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.MediaPlayer
+import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.speech.tts.TextToSpeech
 import android.speech.tts.UtteranceProgressListener
 import kotlinx.coroutines.CompletableDeferred
+import java.io.File
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.max
 
@@ -117,6 +122,7 @@ fun startBufferedReplyAudioPlayback(audio: BufferedReplyAudio): ReplayPlaybackHa
             return@Thread
         }
         track.set(playback)
+        AudioRoutes.attach(playback)
         runCatching { playback.play() }
         for (chunk in audio.chunks) {
             if (stopped.get()) break
@@ -141,6 +147,7 @@ fun startBufferedReplyAudioPlayback(audio: BufferedReplyAudio): ReplayPlaybackHa
                 }
             }
         }
+        AudioRoutes.detach(playback)
         runCatching { playback.release() }
         latestBands.set(null)
         done.complete(Unit)
@@ -170,11 +177,13 @@ fun startBufferedReplyAudioPlayback(audio: BufferedReplyAudio): ReplayPlaybackHa
 object ReplaySpeech {
     @Volatile private var tts: TextToSpeech? = null
     @Volatile private var ready = false
+    private lateinit var cache: File
 
     fun init(context: Context) {
         if (tts != null) return
         synchronized(this) {
             if (tts != null) return
+            cache = context.cacheDir
             tts = TextToSpeech(context.applicationContext) { status ->
                 ready = status == TextToSpeech.SUCCESS
             }
@@ -195,10 +204,48 @@ object ReplaySpeech {
             }
         }
         val utteranceId = "clawkie-replay-${System.nanoTime()}"
+        // TextToSpeech.speak plays from another process and cannot take a
+        // preferred device. Only when ranked, synthesize privately and use
+        // our own player so device changes work just like buffered replay.
+        val routed = Build.VERSION.SDK_INT >= 28 && AudioRoutes.state.value.outputs.isNotEmpty()
+        val file = File(cache, "$utteranceId.wav")
+        val main = Handler(Looper.getMainLooper())
+        var playback: MediaPlayer? = null
+        if (routed) done.invokeOnCompletion {
+            main.post {
+                playback?.let {
+                    if (Build.VERSION.SDK_INT >= 28) AudioRoutes.detach(it)
+                    it.release()
+                }
+                file.delete()
+            }
+        }
+        fun playSynthesized() {
+            if (Build.VERSION.SDK_INT < 28 || done.isCompleted) return
+            runCatching {
+                val player = MediaPlayer()
+                playback = player
+                player.setAudioAttributes(AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_MEDIA)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                player.setDataSource(file.absolutePath)
+                file.delete() // MediaPlayer now owns its file descriptor.
+                player.setOnPreparedListener {
+                    if (!done.isCompleted) {
+                        AudioRoutes.attach(it)
+                        it.start()
+                    }
+                }
+                player.setOnCompletionListener { done.complete(Unit) }
+                player.setOnErrorListener { _, _, _ -> done.complete(Unit); true }
+                player.prepareAsync()
+            }.onFailure { done.complete(Unit) }
+        }
         engine.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
             override fun onStart(id: String?) {}
             override fun onDone(id: String?) {
-                if (id == utteranceId) done.complete(Unit)
+                if (id != utteranceId) return
+                if (routed) main.post { playSynthesized() } else done.complete(Unit)
             }
 
             @Deprecated("Deprecated in Java")
@@ -211,7 +258,9 @@ object ReplaySpeech {
             }
         })
         engine.stop()
-        engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        val status = if (routed) engine.synthesizeToFile(text, null, file, utteranceId)
+            else engine.speak(text, TextToSpeech.QUEUE_FLUSH, null, utteranceId)
+        if (status != TextToSpeech.SUCCESS) done.complete(Unit)
         return object : ReplayPlaybackHandle {
             override val done: CompletableDeferred<Unit> = done
             override fun currentBands(): DoubleArray? = null

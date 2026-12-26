@@ -41,6 +41,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -132,7 +135,8 @@ fun DrivingScreen(
         manualReplay!!.currentBands() ?: REPLAY_FALLBACK_INTENSITIES
     } else loop.intensities
 
-    val isRec = displayState == DrivingState.RECORDING
+    val preparingMic = displayState == DrivingState.RECORDING && loop.preparingMic
+    val isRec = displayState == DrivingState.RECORDING && !preparingMic
     val isAi = displayState == DrivingState.AI
     val isThink = displayState == DrivingState.THINKING
 
@@ -152,19 +156,23 @@ fun DrivingScreen(
     // Compact uses the shorter "REPLY" label — the full "READING REPLY"
     // wouldn't fit alongside the CLWK label and gear button on narrow phones.
     val statePill = when {
+        preparingMic -> "WAIT"
         isRec -> "REC"
         isAi -> if (compact) "REPLY" else "READING REPLY"
         isThink -> "THINKING"
         else -> "READY"
     }
     val btnLabel = when {
+        preparingMic -> if (loop.canCancelStart) "TAP TO CANCEL" else "TAP TO STOP"
         isRec -> "TAP TO STOP"
         isAi -> "TAP TO SILENCE"
         isThink -> "THINKING…"
         else -> "TAP TO TALK"
     }
 
-    val caption = pickCaption(
+    val caption = if (preparingMic) {
+        CaptionData("MIC", Hifi.ink2, "Getting mic ready…", live = false)
+    } else pickCaption(
         state = displayState,
         stateColor = stateColor,
         liveText = manualReplay?.text ?: loop.liveText,
@@ -183,7 +191,8 @@ fun DrivingScreen(
     val replayEnabled = onReplay != null && canReplay
 
     val pressFeedback: () -> Unit = {
-        playPttPressTone()
+        // The start tone comes from the first live frame, never from touch-down.
+        if (isRec || isAi) playPttPressTone()
         runCatching {
             val vibrator = context.getSystemService(Vibrator::class.java)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -213,8 +222,11 @@ fun DrivingScreen(
         if (displayState != DrivingState.THINKING) pressFeedback()
         pttPress()
     }
-    DisposableEffect(Unit) {
-        val mediaSession = PttMediaSession(context) { headsetPress() }
+    val replaying by rememberUpdatedState(replayActive)
+    DisposableEffect(context, controller) {
+        val mediaSession = PttMediaSession(context, isRecording = {
+            !replaying && controller.state.value.state == DrivingState.RECORDING
+        }) { headsetPress() }
         mediaSession.activate()
         onDispose { mediaSession.release() }
     }
@@ -280,7 +292,19 @@ fun DrivingScreen(
                     color = stateColor,
                     height = if (compact) 30.dp else 34.dp,
                 )
-                if (showHoldMusicTrack && trackLabel != null) {
+                if (isRec && loop.activeInput != null) {
+                    Text(
+                        text = "Speak now · " + loop.activeInput,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        fontFamily = Hifi.sans,
+                        color = stateColor,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                } else if (showHoldMusicTrack && trackLabel != null) {
                     Text(
                         text = "♪ $trackLabel ♪",
                         fontSize = 11.sp,
@@ -311,6 +335,7 @@ fun DrivingScreen(
                     onPress = pttPress,
                     holdMusicMuted = holdMusicMuted,
                     state = displayState,
+                    preparingMic = preparingMic,
                     stateColor = stateColor,
                     stateGlow = stateGlow,
                     label = btnLabel,

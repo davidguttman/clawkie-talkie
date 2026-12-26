@@ -144,6 +144,8 @@ fun SettingsScreen(
     Column(modifier = Modifier.fillMaxSize().background(Hifi.bg)) {
         ScreenHeader(title = "Settings", onBack = onBack)
         ScrollBody(pad = if (compact) 2.dp else 22.dp) {
+            AudioDeviceSettings()
+
             SettingsSection(title = "TRANSCRIPTION") {
                 SelectRow(
                     label = "Provider",

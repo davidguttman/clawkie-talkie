@@ -3,6 +3,7 @@ package app.clawkietalkie.voice
 import app.clawkietalkie.protocol.ControlMessage
 import app.clawkietalkie.protocol.PhoneToDaemon
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlin.math.ceil
 
 // Daemon-backed STT. Mirror of the web client's `src/voice/sttDaemon.ts`.
@@ -15,6 +16,7 @@ import kotlin.math.ceil
 class DaemonNotConnectedError : Exception("daemon_not_connected")
 
 interface SttHandle {
+    val activeInput: String?
     /** Stops the mic, finalizes the turn, resolves with the final transcript. */
     suspend fun stop(): String
     fun cancel()
@@ -113,15 +115,24 @@ suspend fun startDaemonStt(opts: SttStartOptions): SttHandle {
         kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
             audioSource.start(onFrame)
         }
+        if (!opts.isConnected()) throw DaemonNotConnectedError()
+        opts.sendControl(PhoneToDaemon.sttStart())
     } catch (err: Exception) {
+        audioSource.stop()
         detach()
         throw err
     }
 
-    opts.sendControl(PhoneToDaemon.sttStart())
-
     try {
-        ready.await()
+        withTimeoutOrNull(10_000) { ready.await() } ?: error("stt_ready_timeout")
+        // Only expose a handle after buffered PCM is flushed and new frames
+        // can go directly to the daemon. The source also needs a real frame.
+        synchronized(frameLock) {
+            for (frame in preReady) sendOne(frame)
+            preReady.clear()
+            forwarding = true
+        }
+        audioSource.resume()
     } catch (err: Exception) {
         audioSource.stop()
         detach()
@@ -129,36 +140,32 @@ suspend fun startDaemonStt(opts: SttStartOptions): SttHandle {
         throw err
     }
 
-    // Flush any frames captured between mic-arm and stt.ready, then switch to
-    // live forwarding.
-    synchronized(frameLock) {
-        for (frame in preReady) sendOne(frame)
-        preReady.clear()
-        forwarding = true
-    }
-    audioSource.resume()
-
     val teardown = {
         audioSource.stop()
         detach()
     }
 
     return object : SttHandle {
+        override val activeInput: String? get() = audioSource.activeInput
+
         override suspend fun stop(): String {
-            batcher?.flush()
-            opts.sendControl(PhoneToDaemon.sttAudioDone())
+            // Release the microphone and Bluetooth communication route before
+            // hold music/replies, not after the remote transcript arrives.
+            audioSource.stop()
             try {
+                batcher?.flush()
+                opts.sendControl(PhoneToDaemon.sttAudioDone())
                 return finalTranscript.await()
             } finally {
-                teardown()
+                detach()
             }
         }
 
         override fun cancel() {
             batcher?.discard()
             finalTranscript.completeExceptionally(Exception("stt_cancelled"))
-            opts.sendControl(PhoneToDaemon.sttCancel())
             teardown()
+            opts.sendControl(PhoneToDaemon.sttCancel())
         }
     }
 }

@@ -13,8 +13,9 @@ android {
         applicationId = "app.clawkietalkie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1000008
-        versionName = "1.0.7"
+        versionCode = 1001001
+        versionName = "1.1.0"
+        testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Transport defaults mirror the web client's Vite env fallbacks
         // (VITE_SIGNAL_SERVER / VITE_ICE_SERVERS_JSON / VITE_DEFAULT_HOST_ID).
@@ -81,4 +82,6 @@ dependencies {
     testImplementation("junit:junit:4.13.2")
     testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.10.1")
     testImplementation("org.jetbrains.kotlinx:kotlinx-serialization-json:1.8.0")
+    androidTestImplementation("androidx.test.ext:junit:1.1.5")
+    androidTestImplementation("androidx.test:runner:1.5.0")
 }

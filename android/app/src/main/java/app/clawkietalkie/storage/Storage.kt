@@ -5,6 +5,9 @@ import android.content.SharedPreferences
 import app.clawkietalkie.protocol.RecentSession
 import app.clawkietalkie.protocol.SttSelection
 import app.clawkietalkie.protocol.TtsSelection
+import app.clawkietalkie.voice.AudioChoice
+import app.clawkietalkie.voice.decodeOrder
+import app.clawkietalkie.voice.encodeOrder
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -70,6 +73,17 @@ class Storage(context: Context) {
     private val prefs: SharedPreferences =
         context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
     private val json = Json { ignoreUnknownKeys = true }
+
+    // Native, phone-wide preferences. Never included in host settings or sent to a daemon.
+    fun loadAudioOrder(input: Boolean): List<AudioChoice> =
+        decodeOrder(prefs.getString(audioOrderKey(input), null))
+
+    fun saveAudioOrder(input: Boolean, order: List<AudioChoice>) {
+        prefs.edit().putString(audioOrderKey(input), encodeOrder(order)).apply()
+    }
+
+    private fun audioOrderKey(input: Boolean) =
+        if (input) "clawkie.microphones.v1" else "clawkie.outputs.v1"
 
     // ------------------------------------------------------------------
     // Dashboard host recovery

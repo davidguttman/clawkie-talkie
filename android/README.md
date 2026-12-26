@@ -39,6 +39,36 @@ degrades gracefully against an older daemon (capability negotiation with a
 250 ms legacy fallback, `daemon.unsupported` surfacing, additive features
 only).
 
+## Audio devices and microphone readiness
+
+In **Settings → Audio devices**, expand **Microphone priority** or **Output
+priority**. Add connected devices, then use ↑, ↓ or × to reorder or remove
+them. Each list is saved on this phone across hosts. Unavailable devices keep
+their place. Android Automatic is always last; remove all entries to restore
+the system default. The order and device identities are not sent to the daemon.
+
+- Tap to talk, wait for the tone and **Speak now** with the actual microphone,
+  then speak. **Getting mic ready…** means the route is settling, PCM hasn't
+  arrived yet or the daemon hasn't acknowledged transcription. Tap again
+  during startup to cancel. Early frames are buffered for about a second.
+- The first usable mic wins for the turn. If the input is lost, Clawkie
+  tries the remaining preferences without starting a new transcription.
+  Higher priorities are tried again on the next turn.
+- Output changes apply to live WebRTC and PCM replies, replay, hold music
+  (including preview), and button tones. The WebRTC adapter binds the platform
+  playback track from the pinned library; verify the adapter test on upgrades.
+  Android 8 uses system routing for synthesized text-only replay; Android 9+
+  also routes that fallback through the ranked player.
+- On Android 12+, **Show Bluetooth microphones** requests Nearby devices
+  access only when tapped. A headset must be offered for communication, not
+  just media playback. Bluetooth microphones can temporarily move playback
+  to the same headset. Android and the hardware ultimately decide routing.
+
+Hardware check: rank a headset above the phone mic and select the phone
+speaker. Start a turn, speak at the cue, disconnect the headset, finish on
+the phone and verify one transcript. Reconnect and check that the next turn
+uses the headset. Swap the output order during a reply and check replay.
+
 ## Headset / AirPods button
 
 While the voice (driving) screen is open, the app holds an active Android
@@ -46,7 +76,8 @@ While the voice (driving) screen is open, the app holds an active Android
 Clawkie and triggers the **same action callback as the big on-screen
 button** — identical semantics per state:
 
-- idle → start recording
+- idle → start microphone setup
+- getting mic ready → cancel startup
 - recording → stop recording (turn goes to the agent)
 - reading reply / replay → silence the response
 - thinking → toggle hold-music mute
@@ -54,7 +85,9 @@ button** — identical semantics per state:
 What this maps to physically: the AirPods stem single press (play/pause),
 and any headset sending `KEYCODE_MEDIA_PLAY`, `KEYCODE_MEDIA_PAUSE`,
 `KEYCODE_MEDIA_PLAY_PAUSE`, or `KEYCODE_HEADSETHOOK` (wired inline remotes
-included). Deliberately **not** handled: double/triple press
+included). Some remotes send **Stop** on the second press instead. Both
+`KEYCODE_MEDIA_STOP` and a media controller's Stop command finish a recording
+or cancel startup, but never start a turn or affect a reply. Deliberately **not** handled: double/triple press
 (next/previous track) and volume keys — they're ignored rather than
 remapped. AirPods long-press (Siri / noise control) is handled inside the
 AirPods/iOS pairing layer and never reaches Android, so it cannot be
@@ -68,8 +101,8 @@ touched either way — only the button routing.
 
 Manual test: pair a headset, open a voice link, press the stem once per
 state and watch the screen mirror the on-screen button (REC → THINKING →
-mute toggle → silence reply). Each accepted press also plays the PTT
-confirmation tone.
+mute toggle → silence reply). The start tone is delayed until capture is
+ready; cancelling startup does not play a false confirmation.
 
 ## Host entry
 

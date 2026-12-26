@@ -9,6 +9,7 @@ import app.clawkietalkie.storage.Storage
 import app.clawkietalkie.storage.TranscriptRole
 import app.clawkietalkie.storage.TranscriptSessionInput
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
@@ -43,6 +44,9 @@ data class CurrentTurnTranscript(
 
 data class DrivingUiState(
     val state: DrivingState = DrivingState.IDLE,
+    val activeInput: String? = null,
+    val preparingMic: Boolean = false,
+    val canCancelStart: Boolean = false,
     val liveText: String = "",
     val isTranscribing: Boolean = false,
     val lastTurn: Turn? = null,
@@ -72,6 +76,7 @@ class DrivingController(
 
     private var sttHandle: SttHandle? = null
     private var pendingSttStart: PendingSttStart? = null
+    private var micWasLive = false
     private var localSttStopInFlight = false
     private var ttsHandle: TtsHandle? = null
     private var holdMusic: HoldMusicController? = null
@@ -117,6 +122,16 @@ class DrivingController(
     // ------------------------------------------------------------------
 
     fun tap() {
+        if (ctx.state == DrivingState.RECORDING && !micWasLive &&
+            (pendingSttStart != null || sttHandle != null)
+        ) {
+            runCancelMic()
+            ctx = ctx.copy(state = DrivingState.IDLE)
+            setTranscript(CurrentTurnTranscript())
+            syncVisualizer()
+            publish()
+            return
+        }
         if (ctx.state == DrivingState.IDLE) {
             if (!rtc.state.value.hasClient || rtc.currentStatus != RtcStatus.OPEN) {
                 // Surface a connection-error without spinning up a turn.
@@ -331,25 +346,22 @@ class DrivingController(
     // ------------------------------------------------------------------
 
     private inner class PendingSttStart {
-        var action: String = "active" // active | stop | cancel
-
-        fun stopLateHandle() {
-            action = "stop"
-        }
+        var source: AudioSource? = null
+        var job: Job? = null
 
         fun cancelLateHandle() {
-            action = "cancel"
+            source?.stop()
+            job?.cancel()
         }
-
-        fun shouldPreserveSnapshot(): Boolean = action != "cancel"
     }
 
     private fun hasActiveLocalSttLifecycle(): Boolean =
         sttHandle != null ||
-            (pendingSttStart?.shouldPreserveSnapshot() == true) ||
+            pendingSttStart != null ||
             localSttStopInFlight
 
     private fun runStartMic() {
+        micWasLive = false
         val pending = PendingSttStart()
         pendingSttStart = pending
         localSttStopInFlight = false
@@ -359,8 +371,17 @@ class DrivingController(
         // local cancel or handle replacement must not surface.
         var sttLifecycle = "pending" // pending | active | stopping | cancelled
         var acceptedHandle: SttHandle? = null
-        scope.launch {
+        pending.job = scope.launch {
             try {
+                val source = audioFixtureUrl?.let { FixtureAudioSource(it) }
+                    ?: MicAudioSource(appContext) {
+                        scope.launch {
+                            if (pendingSttStart === pending ||
+                                (acceptedHandle != null && sttHandle === acceptedHandle)
+                            ) dispatch(DrivingEvent.SttError("mic_unavailable"))
+                        }
+                    }
+                pending.source = source
                 val handle = startDaemonStt(
                     SttStartOptions(
                         sendControl = { rtc.sendControl(it) },
@@ -371,7 +392,7 @@ class DrivingController(
                             scope.launch {
                                 val acceptedPendingError = pendingSttStart === pending
                                 val accept = when {
-                                    acceptedPendingError -> pending.action != "cancel"
+                                    acceptedPendingError -> true
                                     sttLifecycle == "active" ->
                                         acceptedHandle != null && sttHandle === acceptedHandle
                                     sttLifecycle == "stopping" -> localSttStopInFlight
@@ -380,7 +401,7 @@ class DrivingController(
                                 if (!accept) return@launch
                                 if (acceptedPendingError) {
                                     pendingSttStart = null
-                                    pending.action = "cancel"
+                                    pending.cancelLateHandle()
                                     sttLifecycle = "cancelled"
                                 }
                                 localSttStopInFlight = false
@@ -394,8 +415,7 @@ class DrivingController(
                             micBands = bands
                             MicAudio.publishMicBands(bands)
                         },
-                        audioSource = audioFixtureUrl?.let { FixtureAudioSource(it) }
-                            ?: MicAudioSource(appContext),
+                        audioSource = source,
                         chunkConfig = sttChunkConfig,
                     ),
                 )
@@ -405,37 +425,22 @@ class DrivingController(
                     return@launch
                 }
                 pendingSttStart = null
-                when (pending.action) {
-                    "stop" -> {
+                val guardedHandle = object : SttHandle by handle {
+                    override suspend fun stop(): String {
                         sttLifecycle = "stopping"
-                        localSttStopInFlight = true
-                        scope.launch {
-                            runCatching { handle.stop() }
-                        }
+                        return handle.stop()
                     }
-                    "cancel" -> {
+
+                    override fun cancel() {
                         sttLifecycle = "cancelled"
-                        localSttStopInFlight = false
                         handle.cancel()
                     }
-                    else -> {
-                        val guardedHandle = object : SttHandle {
-                            override suspend fun stop(): String {
-                                sttLifecycle = "stopping"
-                                return handle.stop()
-                            }
-
-                            override fun cancel() {
-                                sttLifecycle = "cancelled"
-                                handle.cancel()
-                            }
-                        }
-                        acceptedHandle = guardedHandle
-                        sttLifecycle = "active"
-                        localSttStopInFlight = false
-                        sttHandle = guardedHandle
-                    }
                 }
+                acceptedHandle = guardedHandle
+                sttLifecycle = "active"
+                localSttStopInFlight = false
+                sttHandle = guardedHandle
+                publish()
             } catch (err: Exception) {
                 if (pendingSttStart !== pending) return@launch
                 pendingSttStart = null
@@ -444,10 +449,6 @@ class DrivingController(
                     err is MicPermissionError -> "mic_denied"
                     err.message != null -> err.message!!
                     else -> "stt_start_failed"
-                }
-                if (pending.action == "cancel") {
-                    localSttStopInFlight = false
-                    return@launch
                 }
                 localSttStopInFlight = false
                 dispatch(DrivingEvent.SttError(reason))
@@ -458,18 +459,12 @@ class DrivingController(
     private fun runStopMic() {
         val handle = sttHandle
         sttHandle = null
-        if (handle == null) {
-            pendingSttStart?.let {
-                localSttStopInFlight = true
-                it.stopLateHandle()
-            }
-            return
-        }
+        if (handle == null) return
         localSttStopInFlight = true
         // stop() resolves with the final transcript. We don't need the value
         // here — the daemon emits `stt.done` on the control channel, and the
         // listener above turns that into a reducer event.
-        scope.launch {
+        scope.launch(start = CoroutineStart.UNDISPATCHED) {
             runCatching { handle.stop() }
         }
     }
@@ -479,6 +474,7 @@ class DrivingController(
         sttHandle = null
         localSttStopInFlight = false
         pendingSttStart?.cancelLateHandle()
+        pendingSttStart = null
         handle?.cancel()
     }
 
@@ -592,6 +588,15 @@ class DrivingController(
     }
 
     private fun publish() {
+        val localRecording = ctx.state == DrivingState.RECORDING &&
+            (pendingSttStart != null || sttHandle != null)
+        val input = if (localRecording && rtc.currentStatus == RtcStatus.OPEN) sttHandle?.activeInput else null
+        // Both taps and headset buttons go through this transition. Never
+        // confirm an unarmed mic or repeat the tone on screen recomposition.
+        if (input != null && _state.value.activeInput == null) {
+            micWasLive = true
+            playPttPressTone()
+        }
         val lastTurn: Turn? = when {
             ctx.state == DrivingState.IDLE && ctx.lastReplyText.isNotEmpty() ->
                 Turn(TranscriptRole.ASSISTANT, ctx.lastReplyText)
@@ -601,6 +606,9 @@ class DrivingController(
         }
         _state.value = DrivingUiState(
             state = ctx.state,
+            activeInput = input,
+            preparingMic = localRecording && input == null,
+            canCancelStart = localRecording && !micWasLive,
             liveText = displayedCaptionText(ctx, currentTurnTranscript.text),
             isTranscribing = isCurrentTurnTranscribing(ctx.state, currentTurnTranscript),
             lastTurn = lastTurn,

@@ -43,14 +43,15 @@ fun PttButton(
     onPress: () -> Unit,
     holdMusicMuted: Boolean,
     state: DrivingState,
+    preparingMic: Boolean,
     stateColor: Color,
     stateGlow: Color,
     label: String,
     size: Dp,
     onPressFeedback: () -> Unit,
 ) {
-    val isIdle = state == DrivingState.IDLE
-    val isRec = state == DrivingState.RECORDING
+    val isIdle = state == DrivingState.IDLE || preparingMic
+    val isRec = state == DrivingState.RECORDING && !preparingMic
     val isAi = state == DrivingState.AI
     val isThink = state == DrivingState.THINKING
 
@@ -152,7 +153,7 @@ fun PttButton(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(
-                        text = pttGlyph(state, holdMusicMuted),
+                        text = if (preparingMic) "…" else pttGlyph(state, holdMusicMuted),
                         fontSize = 48.sp,
                         lineHeight = 48.sp,
                         fontWeight = FontWeight.Medium,

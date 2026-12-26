@@ -14,8 +14,9 @@ import android.view.KeyEvent
 // logic lives here). The session is released the moment the screen goes
 // away, handing media buttons back to whatever app owned them before.
 
-/** Key codes that should act as a PTT press (headset primary button). */
+/** Keys owned by this session, including their key-up and repeat events. */
 fun isPttMediaKeyCode(keyCode: Int): Boolean = when (keyCode) {
+    KeyEvent.KEYCODE_MEDIA_STOP,
     KeyEvent.KEYCODE_MEDIA_PLAY,
     KeyEvent.KEYCODE_MEDIA_PAUSE,
     KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE,
@@ -25,15 +26,17 @@ fun isPttMediaKeyCode(keyCode: Int): Boolean = when (keyCode) {
 }
 
 /**
- * A media-button KeyEvent triggers PTT only on the initial key-down of a
- * primary play/pause/hook press — never on key-up, auto-repeat, or
- * next/previous (AirPods double/triple press), which are left unhandled.
+ * Only act on the initial down. STOP is one-way: a delayed stop must never
+ * start a turn, toggle hold music, or silence the next reply.
  */
-fun shouldTriggerPttForKeyEvent(action: Int, keyCode: Int, repeatCount: Int): Boolean =
-    action == KeyEvent.ACTION_DOWN && repeatCount == 0 && isPttMediaKeyCode(keyCode)
+fun shouldTriggerPttForKeyEvent(
+    action: Int, keyCode: Int, repeatCount: Int, recording: Boolean = false,
+): Boolean = action == KeyEvent.ACTION_DOWN && repeatCount == 0 && isPttMediaKeyCode(keyCode) &&
+    (keyCode != KeyEvent.KEYCODE_MEDIA_STOP || recording)
 
 class PttMediaSession(
     context: Context,
+    private val isRecording: () -> Boolean,
     private val onPttPress: () -> Unit,
 ) {
     // Some Bluetooth stacks deliver a single physical press both as a raw
@@ -51,21 +54,23 @@ class PttMediaSession(
                     @Suppress("DEPRECATION")
                     mediaButtonIntent.getParcelableExtra(Intent.EXTRA_KEY_EVENT)
                 }
-                if (event != null &&
-                    shouldTriggerPttForKeyEvent(event.action, event.keyCode, event.repeatCount)
-                ) {
-                    press()
+                if (event != null && isPttMediaKeyCode(event.keyCode)) {
+                    if (shouldTriggerPttForKeyEvent(event.action, event.keyCode, event.repeatCount, isRecording())) {
+                        press()
+                    }
+                    // Consume key-up/repeats too. The framework mustn't synthesize
+                    // a second transport callback from this press.
                     return true
                 }
-                // Consume the key-up halves of handled presses so the default
-                // handler doesn't synthesize a second transport action.
-                if (event != null && isPttMediaKeyCode(event.keyCode)) return true
                 return super.onMediaButtonEvent(mediaButtonIntent)
             }
 
             // AVRCP transport controls (no KeyEvent attached on some stacks).
             override fun onPlay() = press()
             override fun onPause() = press()
+            override fun onStop() {
+                if (isRecording()) press()
+            }
         })
     }
 

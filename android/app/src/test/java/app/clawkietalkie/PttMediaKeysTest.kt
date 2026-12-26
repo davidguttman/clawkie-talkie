@@ -21,10 +21,19 @@ class PttMediaKeysTest {
     }
 
     @Test
-    fun `next previous stop and volume keys are left alone`() {
+    fun `stop ends an active turn exactly once and cannot start a turn`() {
+        val stop = KeyEvent.KEYCODE_MEDIA_STOP
+        assertTrue(isPttMediaKeyCode(stop))
+        assertTrue(shouldTriggerPttForKeyEvent(KeyEvent.ACTION_DOWN, stop, 0, recording = true))
+        assertFalse(shouldTriggerPttForKeyEvent(KeyEvent.ACTION_DOWN, stop, 1, recording = true))
+        assertFalse(shouldTriggerPttForKeyEvent(KeyEvent.ACTION_UP, stop, 0, recording = true))
+        assertFalse(shouldTriggerPttForKeyEvent(KeyEvent.ACTION_DOWN, stop, 0, recording = false))
+    }
+
+    @Test
+    fun `next previous and volume keys are left alone`() {
         assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_MEDIA_NEXT))
         assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_MEDIA_PREVIOUS))
-        assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_MEDIA_STOP))
         assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_MEDIA_FAST_FORWARD))
         assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_MEDIA_REWIND))
         assertFalse(isPttMediaKeyCode(KeyEvent.KEYCODE_VOLUME_UP))

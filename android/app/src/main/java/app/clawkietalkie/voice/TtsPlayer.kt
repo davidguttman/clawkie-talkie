@@ -313,6 +313,7 @@ fun playDaemonTts(opts: TtsPlayerOptions): TtsHandle {
         state.writer?.shutdownNow()
         state.writer = null
         state.audioTrack?.let { track ->
+            AudioRoutes.detach(track)
             runCatching { track.pause() }
             runCatching { track.flush() }
             runCatching { track.release() }
@@ -402,6 +403,7 @@ fun playDaemonTts(opts: TtsPlayerOptions): TtsHandle {
                 return
             }
             state.audioTrack = track
+            AudioRoutes.attach(track)
             state.totalFramesWritten = 0L
             state.writer = Executors.newSingleThreadExecutor { runnable ->
                 Thread(runnable, "tts-pcm-writer").apply { isDaemon = true }
@@ -570,12 +572,17 @@ fun playPttPressTone() {
                 .setBufferSizeInBytes(pcm.size * 2)
                 .setTransferMode(AudioTrack.MODE_STATIC)
                 .build()
-            val buffer = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
-            buffer.asShortBuffer().put(pcm)
-            track.write(buffer.array(), 0, buffer.array().size)
-            track.play()
-            Thread.sleep(durationMs + 60L)
-            runCatching { track.release() }
+            try {
+                val buffer = ByteBuffer.allocate(pcm.size * 2).order(ByteOrder.LITTLE_ENDIAN)
+                buffer.asShortBuffer().put(pcm)
+                track.write(buffer.array(), 0, buffer.array().size)
+                AudioRoutes.attach(track)
+                track.play()
+                Thread.sleep(durationMs + 60L)
+            } finally {
+                AudioRoutes.detach(track)
+                track.release()
+            }
         }
     }.apply {
         isDaemon = true

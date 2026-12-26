@@ -123,6 +123,18 @@ object HoldMusic {
         if (Looper.myLooper() == Looper.getMainLooper()) block() else mainHandler.post(block)
     }
 
+    internal fun routeOutput(device: android.media.AudioDeviceInfo?) {
+        // A prepared pair can become audible without rebuilding either player.
+        preloaded?.let {
+            it.processed.setPreferredAudioDevice(device)
+            it.original.setPreferredAudioDevice(device)
+        }
+        for (session in activeSessions) {
+            session.processed.setPreferredAudioDevice(device)
+            session.original.setPreferredAudioDevice(device)
+        }
+    }
+
     internal fun buildPlayer(url: String): ExoPlayer {
         val httpFactory = DefaultHttpDataSource.Factory().setUserAgent("clawkie-talkie-android")
         val upstream = DefaultDataSource.Factory(appContext, httpFactory)
@@ -142,6 +154,7 @@ object HoldMusic {
                 .build(),
             false,
         )
+        AudioRoutes.preferredOutput()?.let { player.setPreferredAudioDevice(it) }
         player.repeatMode = Player.REPEAT_MODE_ONE
         player.setMediaItem(MediaItem.fromUri(Uri.parse(url)))
         player.prepare()

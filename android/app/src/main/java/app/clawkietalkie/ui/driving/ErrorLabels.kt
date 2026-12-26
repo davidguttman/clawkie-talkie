@@ -5,6 +5,8 @@ package app.clawkietalkie.ui.driving
 fun errorLabelFor(code: String): String = when {
     code == "daemon_not_connected" -> "DAEMON NOT CONNECTED"
     code == "mic_denied" -> "MIC PERMISSION DENIED"
+    code == "mic_unavailable" -> "MIC UNAVAILABLE — TRY AGAIN"
+    code == "stt_ready_timeout" -> "TRANSCRIPTION NOT READY — TRY AGAIN"
     code == "empty_transcript" -> "NO SPEECH DETECTED — TRY AGAIN"
     code == "empty_audio" -> "NO AUDIO CAPTURED — TRY AGAIN"
     code == "media_recorder_unsupported" -> "AUDIO CAPTURE UNSUPPORTED ON THIS DEVICE"
