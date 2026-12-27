@@ -124,6 +124,12 @@ The release workflow can optionally upload the signed release APK to Firebase
 App Distribution after the GitHub Release assets are created. GitHub Release
 publishing still works when Firebase is not configured.
 
+If the GitHub Release was published but tester distribution failed, dispatch
+the **Release** workflow from `master` with the original tag and **firebase_only**
+checked. This read-only GitHub job verifies the published APK digest, release
+certificate, package and version, then sends that APK and its GitHub release
+notes to Firebase. It does not rebuild, move the tag, or overwrite the APK.
+
 Current Firebase setup contract:
 
 - `FIREBASE_ANDROID_APP_ID` is set as a GitHub repository secret for the Clawkie
