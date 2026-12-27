@@ -212,8 +212,9 @@ jobs:
           digest=$(jq -er --arg name "$apk" '.assets[] | select(.name == $name) | .digest' release.json)
           gh release download "$TAG_NAME" --pattern "$apk"
           echo "${digest#sha256:}  $apk" | sha256sum -c -
-          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)
-          "$tools/apksigner" verify --print-certs "$apk" > signer.txt
+          # Match the SDK installed by the release build; --print-certs formatting varies by SDK.
+          tools="$ANDROID_HOME/build-tools/35.0.0"
+          "$tools/apksigner" verify --print-certs "$apk" | tee signer.txt
           grep -Fxi 'Signer #1 certificate SHA-256 digest: ca6a971e66513a90fe8d8cd612641e14f0d9c305376eeb27aef3b830200603df' signer.txt
           "$tools/aapt" dump badging "$apk" > metadata.txt
           grep '^package:' metadata.txt | grep -F "name='app.clawkietalkie'" | grep -F "versionName='${TAG_NAME#v}'"
