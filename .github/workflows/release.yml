@@ -243,9 +243,13 @@ jobs:
             .client_email == "clawkie-firebase-distribution@clawkie-talkie.iam.gserviceaccount.com"' \
             "$SERVICE_ACCOUNT_FILE" >/dev/null
 
-          GOOGLE_APPLICATION_CREDENTIALS="$SERVICE_ACCOUNT_FILE" \
-            npx -y firebase-tools@15.40.0 appdistribution:distribute "clawkie-talkie-$TAG_NAME-release-signed.apk" \
-              --project clawkie-talkie \
-              --app "$FIREBASE_ANDROID_APP_ID" \
-              --groups "$FIREBASE_APP_DISTRIBUTION_GROUPS" \
-              --release-notes-file notes.md
+          # The Firebase CLI hides OAuth failures behind a generic "firebase login"
+          # message. Check the dedicated account before attempting a distribution.
+          export GOOGLE_APPLICATION_CREDENTIALS="$SERVICE_ACCOUNT_FILE"
+          gcloud auth application-default print-access-token --project=clawkie-talkie >/dev/null
+          echo 'Firebase distribution service account authenticated.'
+          npx -y firebase-tools@15.40.0 appdistribution:distribute "clawkie-talkie-$TAG_NAME-release-signed.apk" \
+            --project clawkie-talkie \
+            --app "$FIREBASE_ANDROID_APP_ID" \
+            --groups "$FIREBASE_APP_DISTRIBUTION_GROUPS" \
+            --release-notes-file notes.md
