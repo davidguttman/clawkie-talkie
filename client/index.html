@@ -2,9 +2,9 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <title>Clawkie-Talkie — A walkie-talkie for your brain</title>
+    <title>Clawkie-Talkie — A walkie-talkie for your agent</title>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="description" content="Clawkie-Talkie is push-to-talk voice for thinking out loud into your OpenClaw session — most often from the car. Use toggle talk mode for a full thought, hear a long answer back, and read the canonical transcript later in the same thread." />
+    <meta name="description" content="Long-form push-to-talk for the OpenClaw session you already have open, most often from the car. The transcript stays in the same thread." />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -103,17 +103,15 @@
         font-weight: 700;
         font-size: 13px;
       }
-      .topbar nav {
-        display: flex;
-        gap: 22px;
-        margin-left: 28px;
+      .topbar-link {
+        padding: 10px 0;
         font-family: var(--mono);
         font-size: 11px;
         font-weight: 600;
         letter-spacing: 1.4px;
         color: var(--ink3);
       }
-      .topbar nav a:hover { color: var(--ink); }
+      .topbar-link:hover { color: var(--ink); }
       .topbar .spacer { flex: 1; }
 
       .pill {
@@ -139,25 +137,6 @@
         box-shadow: 0 0 8px var(--accent);
         animation: pulseDot 1.6s ease-in-out infinite;
       }
-      .pill.amber {
-        color: var(--amber);
-        border-color: color-mix(in srgb, var(--amber) 35%, transparent);
-        background: color-mix(in srgb, var(--amber) 8%, transparent);
-      }
-      .pill.amber .dot { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
-      .pill.think {
-        color: var(--think);
-        border-color: color-mix(in srgb, var(--think) 35%, transparent);
-        background: color-mix(in srgb, var(--think) 8%, transparent);
-      }
-      .pill.think .dot { background: var(--think); box-shadow: 0 0 8px var(--think); }
-      .pill.ai {
-        color: var(--ai);
-        border-color: color-mix(in srgb, var(--ai) 35%, transparent);
-        background: color-mix(in srgb, var(--ai) 8%, transparent);
-      }
-      .pill.ai .dot { background: var(--ai); box-shadow: 0 0 8px var(--ai); }
-
       @keyframes pulseDot {
         0%, 100% { opacity: 1; transform: scale(1); }
         50% { opacity: 0.45; transform: scale(1.3); }
@@ -202,18 +181,6 @@
         background: radial-gradient(circle at 30% 28%, var(--think) 0%, color-mix(in srgb, var(--think) 60%, #000) 100%);
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--think) 60%, transparent), 0 0 28px rgba(232, 194, 90, 0.45);
       }
-      .btn.ghost {
-        font-family: var(--mono);
-        font-size: 11px;
-        height: 36px;
-        padding: 0 14px;
-        border-radius: 10px;
-        color: var(--ink3);
-        border-color: var(--stroke);
-        background: transparent;
-        letter-spacing: 1.4px;
-      }
-      .btn.ghost:hover { color: var(--ink); border-color: var(--stroke-strong); background: var(--surface); }
       .btn .icon { font-family: var(--sans); font-size: 16px; }
 
       .hero {
@@ -242,19 +209,6 @@
         margin: 0 0 32px;
       }
       .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
-      .hero-meta {
-        margin-top: 28px;
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 1.4px;
-        color: var(--ink4);
-        display: flex;
-        gap: 18px;
-        flex-wrap: wrap;
-      }
-      .hero-meta span::before { content: '·  '; color: var(--ink4); }
-      .hero-meta span:first-child::before { content: ''; }
-
       .device {
         position: relative;
         width: 100%;
@@ -486,32 +440,13 @@
       }
 
       section.block { padding: 64px 4px; }
-      .section-head {
-        display: flex;
-        flex-direction: column;
-        gap: 14px;
-        margin-bottom: 36px;
-        max-width: 760px;
-      }
-      .section-head h2 {
-        font-family: var(--mono);
-        font-weight: 600;
-        font-size: clamp(28px, 3.6vw, 42px);
-        line-height: 1.1;
-        letter-spacing: -0.3px;
-        margin: 0;
-      }
-      .section-head p {
-        color: var(--ink2);
-        font-size: 16px;
-        margin: 0;
-        max-width: 620px;
-      }
-
       .steps {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
         gap: 16px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
       }
       .step {
         position: relative;
@@ -519,19 +454,11 @@
         border: 1px solid var(--stroke);
         border-radius: 18px;
         padding: 24px 22px 28px;
-        min-height: 220px;
         display: flex;
         flex-direction: column;
         gap: 14px;
       }
-      .step-num {
-        font-family: var(--mono);
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 1.6px;
-        color: var(--ink4);
-      }
-      .step h3 {
+      .step h2 {
         font-family: var(--mono);
         font-weight: 600;
         font-size: 22px;
@@ -545,103 +472,15 @@
         line-height: 1.55;
       }
 
-      .features {
-        display: grid;
-        grid-template-columns: repeat(2, 1fr);
-        gap: 16px;
-      }
-      .feature {
-        background: var(--surface);
-        border: 1px solid var(--stroke);
-        border-radius: 18px;
-        padding: 26px 24px;
-        display: flex;
-        flex-direction: column;
-        gap: 10px;
-      }
-      .feature h3 {
-        font-family: var(--mono);
-        font-weight: 600;
-        font-size: 18px;
-        margin: 0;
-        letter-spacing: -0.1px;
-      }
-      .feature p { color: var(--ink2); margin: 0; font-size: 14px; line-height: 1.55; }
-      .feature .pill { align-self: flex-start; }
-
-      .cases { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
-      .case {
-        border: 1px solid var(--stroke);
-        border-radius: 18px;
-        padding: 24px;
-        background: linear-gradient(180deg, var(--surface) 0%, #08080a 100%);
-      }
-      .case .label {
-        font-family: var(--mono);
-        font-size: 10px;
-        letter-spacing: 1.6px;
-        color: var(--ink4);
-        font-weight: 700;
-      }
-      .case h4 {
-        font-family: var(--mono);
-        font-weight: 600;
-        font-size: 17px;
-        margin: 12px 0 8px;
-      }
-      .case p { color: var(--ink2); font-size: 14px; margin: 0; line-height: 1.55; }
-
-      .cta {
-        margin-top: 32px;
-        border: 1px solid var(--stroke-strong);
-        border-radius: 22px;
-        padding: 44px 36px;
-        background:
-          radial-gradient(circle at 80% 0%, var(--accent-glow) 0%, transparent 50%),
-          linear-gradient(180deg, var(--surface2) 0%, var(--surface) 100%);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 28px;
-        flex-wrap: wrap;
-      }
-      .cta h2 {
-        font-family: var(--mono);
-        font-size: clamp(24px, 3vw, 34px);
-        font-weight: 600;
-        margin: 0 0 8px;
-        letter-spacing: -0.2px;
-      }
-      .cta p { color: var(--ink2); margin: 0; max-width: 520px; font-size: 15px; }
-
-      footer {
-        margin-top: 64px;
-        padding-top: 26px;
-        border-top: 1px solid var(--stroke);
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-        flex-wrap: wrap;
-        font-family: var(--mono);
-        font-size: 11px;
-        letter-spacing: 1.2px;
-        color: var(--ink4);
-      }
-      footer a:hover { color: var(--ink2); }
-
       @media (max-width: 900px) {
         .page { padding: 22px 18px 60px; }
         .hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 0 24px; }
         .device { margin: 0 auto; max-width: 320px; }
-        .topbar nav { display: none; }
-        .steps, .features, .cases { grid-template-columns: 1fr; }
-        .cta { padding: 30px 24px; }
+        .steps { grid-template-columns: 1fr; }
         section.block { padding: 44px 0; }
       }
       .label-mobile { display: none; }
       @media (max-width: 720px) {
-        .topbar .btn.primary { display: none; }
         .hero-cta { flex-direction: column; align-items: stretch; }
         .hero-cta .btn {
           width: 100%;
@@ -649,8 +488,6 @@
           font-size: 11px;
           letter-spacing: 1.4px;
         }
-        .cta { flex-direction: column; align-items: stretch; }
-        .cta .btn.primary { width: 100%; }
         .label-desktop { display: none; }
         .label-mobile { display: inline; }
       }
@@ -683,39 +520,18 @@
           <span class="brand-mark">C</span>
           CLAWKIE-TALKIE
         </a>
-        <nav>
-          <a href="#how">HOW IT WORKS</a>
-          <a href="#features">FEATURES</a>
-          <a href="#use-cases">USE CASES</a>
-        </nav>
         <span class="spacer"></span>
-        <button type="button" class="btn primary" data-copy-install>
-          COPY INSTALL INSTRUCTIONS
-          <span class="icon">⧉</span>
-        </button>
+        <a class="topbar-link" href="https://github.com/davidguttman/clawkie-talkie">GITHUB</a>
       </header>
 
       <section class="hero">
         <div>
-          <span class="pill"><span class="dot"></span>AGENT-INSTALLED</span>
           <h1>
             A walkie-talkie<br />for your <span class="accent">agent</span>.
           </h1>
           <p class="lede">
-            Push-to-talk voice for thinking out loud into your main
-            OpenClaw session &mdash; most often from the car. Tap the
-            big button to toggle talk mode, speak through a whole paragraph without being
-            interrupted, and hear a long answer back with the full
-            session's context.
-          </p>
-          <p class="lede" style="margin-top:-18px;">
-            Same thread, same agent, same code. Hours later, open
-            OpenClaw at the desk and read everything that was said in
-            the car.
-          </p>
-          <p class="lede" style="margin-top:-18px;">
-            Don't have Clawkie-Talkie yet? Tell your agent to install
-            it.
+            Long-form push-to-talk for the OpenClaw session you already
+            have open, most often from the car.
           </p>
           <div class="hero-cta">
             <button type="button" class="btn primary" data-copy-install>
@@ -723,13 +539,6 @@
               <span class="label-mobile">COPY AGENT INSTALL</span>
               <span class="icon">⧉</span>
             </button>
-            <a class="btn" href="#how">HOW IT WORKS</a>
-          </div>
-          <div class="hero-meta">
-            <span>SAME OPENCLAW SESSION</span>
-            <span>LONG-FORM PUSH-TO-TALK</span>
-            <span>CANONICAL THREAD</span>
-            <span>RUNS LOCAL</span>
           </div>
         </div>
 
@@ -764,173 +573,31 @@
         </div>
       </section>
 
-      <section id="how" class="block">
-        <div class="section-head">
-          <span class="pill amber"><span class="dot"></span>HOW IT WORKS</span>
-          <h2>Talk through the whole thought.</h2>
-          <p>
-            A voice lane into the OpenClaw session you already have
-            open. Tap the big button to toggle talk mode, land a paragraph at highway
-            speed, and let your main agent reply at length &mdash; with
-            the same context the desk already had.
-          </p>
-        </div>
-        <div class="steps">
-          <div class="step">
-            <span class="step-num">01 · INSTALL</span>
-            <h3>Tell your agent to install.</h3>
+      <section class="block" aria-label="How it works">
+        <ol class="steps">
+          <li class="step">
+            <h2>1. Install</h2>
             <p>
-              Copy the install instructions and paste them into your
-              agent. Your agent follows <code>AGENT-INSTALL.md</code>,
-              inspects the repo first, then installs the persistent
-              daemon and OpenClaw <code>clawkie-voice-handoff</code> skill.
+              Paste the instructions into your agent. It inspects the source,
+              then installs a daemon and a skill on your machine.
             </p>
-          </div>
-          <div class="step">
-            <span class="step-num">02 · DASHBOARD</span>
-            <h3>Bookmark your dashboard URL.</h3>
+          </li>
+          <li class="step">
+            <h2>2. Open the dashboard</h2>
             <p>
-              After install, your agent gives you a host dashboard link.
-              Open the dashboard URL on your phone, bookmark it there or add
-              it to your phone home screen. Choose a Recent OpenClaw Session
-              to open voice; if the list is empty, start or resume one at the desk and refresh.
+              Your agent gives you a link. Open it on your phone and pick
+              a recent session.
             </p>
-          </div>
-          <div class="step">
-            <span class="step-num">03 · STEER</span>
-            <h3>Toggle talk mode. Read it later.</h3>
+          </li>
+          <li class="step">
+            <h2>3. Talk</h2>
             <p>
-              Press the button to toggle talk mode, speak through the whole prompt without
-              being interrupted. The reply plays back at
-              length while you drive. Hours later, open OpenClaw at
-              the desk and read the canonical transcript of everything
-              that was said.
+              Tap to start, tap again to send. The reply plays aloud, and the
+              transcript lands in the same thread.
             </p>
-          </div>
-        </div>
+          </li>
+        </ol>
       </section>
-
-      <section id="features" class="block">
-        <div class="section-head">
-          <span class="pill"><span class="dot"></span>FEATURES</span>
-          <h2>Built for long thoughts in moving cars.</h2>
-          <p>
-            Push-to-talk you can use to toggle talk mode for a paragraph, full session
-            context on the other end, and a written transcript waiting
-            for you when you sit back down at the keyboard.
-          </p>
-        </div>
-        <div class="features">
-          <div class="feature">
-            <span class="pill"><span class="dot"></span>TOGGLE TALK MODE</span>
-            <h3>Long prompts, no interruptions.</h3>
-            <p>
-              Press the big button to toggle talk mode and talk for as long as the thought
-              takes &mdash; a paragraph, a few minutes, the whole frame
-              of an essay or an app idea. Nothing cuts you off until
-              you tap again.
-            </p>
-          </div>
-          <div class="feature">
-            <span class="pill ai"><span class="dot"></span>SAME SESSION</span>
-            <h3>Your main agent, full context.</h3>
-            <p>
-              Every turn lands in the OpenClaw session you were
-              already working in. No fresh assistant, no lost thread
-              &mdash; the agent answers with the code, the prior turns,
-              and the project it already knows.
-            </p>
-          </div>
-          <div class="feature">
-            <span class="pill think"><span class="dot"></span>READ IT LATER</span>
-            <h3>Canonical transcript in the thread.</h3>
-            <p>
-              What you said in the car and what the agent answered are
-              both written into the original OpenClaw/Discord thread.
-              Open it from the laptop later and read everything in
-              order.
-            </p>
-          </div>
-          <div class="feature">
-            <span class="pill amber"><span class="dot"></span>LOCAL DAEMON</span>
-            <h3>Runs on your machine.</h3>
-            <p>
-              The persistent daemon owns the WebRTC link, the STT and
-              TTS calls, and the OpenClaw shell-out. The phone is
-              microphone and speaker; the trusted side stays at home.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      <section id="use-cases" class="block">
-        <div class="section-head">
-          <span class="pill amber"><span class="dot"></span>USE CASES</span>
-          <h2>The drive is the workspace.</h2>
-        </div>
-        <div class="cases">
-          <article class="case">
-            <span class="label">WRITING &amp; TRAINING</span>
-            <h4>Draft out loud, edit later.</h4>
-            <p>
-              Talk through a whole opening, an argument, a piece of
-              training material. Land the idea on the highway, read
-              the transcript at the desk, polish the words you
-              actually said.
-            </p>
-          </article>
-          <article class="case">
-            <span class="label">APP &amp; PRODUCT IDEAS</span>
-            <h4>Explore the next thing on the drive.</h4>
-            <p>
-              Pitch your main agent a new product, an app concept, a
-              feature you've been turning over. Use toggle talk mode for the
-              full framing &mdash; let the session you already have
-              push back with real context.
-            </p>
-          </article>
-          <article class="case">
-            <span class="label">FEATURES IN FLIGHT</span>
-            <h4>Keep the session moving.</h4>
-            <p>
-              You were mid-feature when you got in the car. Open
-              the dashboard, choose that OpenClaw thread, steer the
-              next decision in long form, and pick up the canonical
-              transcript when you stop.
-            </p>
-          </article>
-        </div>
-
-        <div class="cta">
-          <div>
-            <h2>Don't have Clawkie-Talkie yet?<br />Tell your agent to install it.</h2>
-            <p>
-              The whole product runs on your agent's side &mdash; the
-              persistent daemon, the WebRTC rendezvous, OpenClaw infer STT,
-              OpenClaw infer TTS calls, and the OpenClaw <code>clawkie-voice-handoff</code>
-              skill that can give you the dashboard URL again later.
-            </p>
-            <p style="margin-top:14px;font-family:var(--mono);font-size:12px;color:var(--ink3);letter-spacing:0.4px;">
-              Tell your agent to follow
-              <code style="color:var(--ink2);">https://github.com/davidguttman/clawkie-talkie/blob/v1.0.0/AGENT-INSTALL.md</code>:
-              inspect the source first, stop and ask if anything looks
-              suspicious, harmful, or uncertain, verify daemon/service
-              status and skill configuration, then report back in plain English.
-            </p>
-          </div>
-          <button type="button" class="btn primary" data-copy-install>
-            COPY INSTALL INSTRUCTIONS FOR MY AGENT
-            <span class="icon">⧉</span>
-          </button>
-        </div>
-      </section>
-
-      <footer>
-        <span>© CLAWKIE-TALKIE · A WALKY-TALKY FOR YOUR BRAIN</span>
-        <span>
-          <a href="https://github.com/davidguttman/clawkie-talkie">GITHUB →</a>
-        </span>
-      </footer>
     </div>
 
     <script>
