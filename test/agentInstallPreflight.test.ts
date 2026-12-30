@@ -60,6 +60,24 @@ describe('agent install preflight', () => {
     }
   });
 
+  it('decodes the actual output when a fallback voice returns WAV', async () => {
+    const calls: Array<{ command: string; args: string[] }> = [];
+    const run = successfulCommand(calls);
+    let wav = '';
+    const result = await runPreflight({ skipInfer: false }, {
+      runCommand: async (command: string, args: string[]) => {
+        if (args.includes('convert')) {
+          wav = args[args.indexOf('--output') + 1].replace(/mp3$/, 'wav');
+          await writeFile(wav, Buffer.from([1]));
+          return { exitCode: 0, stdout: JSON.stringify({ ok: true, outputs: [{ path: wav }] }), stderr: '' };
+        }
+        return run(command, args);
+      },
+    });
+    expect(result.ok).toBe(true);
+    expect(calls.find(call => call.command === 'ffmpeg')?.args).toContain(wav);
+  });
+
   it('runs agent-turn smoke without delivery by default', async () => {
     const calls: Array<{ command: string; args: string[] }> = [];
     const result = await runPreflight({ sessionId: 'agent:main:main', skipInfer: true, timeoutSeconds: 9 }, {

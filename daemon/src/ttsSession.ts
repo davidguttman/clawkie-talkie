@@ -1,8 +1,8 @@
 // OpenClaw infer TTS — terminated in the daemon.
 //
 // The daemon asks the first-party OpenClaw infer CLI to synthesize the
-// reply into a temporary MP3 using local transport and the per-request
-// model/voice selection when provided, decodes that MP3 to PCM16LE mono,
+// reply into a temporary audio file using local transport and the per-request
+// model/voice selection when provided, decodes the returned file to PCM16LE mono,
 // then forwards the PCM over the existing phone TTS path. The phone wire
 // format stays PCM16LE mono
 // @ 24 kHz for DataChannel delivery; VoiceSession resamples to 48 kHz
@@ -27,7 +27,7 @@ export interface TtsSessionOptions {
   model?: string;
   sampleRate?: number;
   synthesize?: SynthesizeTtsFn;
-  convertMp3ToPcm?: ConvertMp3ToPcmFn;
+  convertAudioToPcm?: ConvertAudioToPcmFn;
   createTempDir?: CreateTempDirFn;
   cleanupTempDir?: CleanupTempDirFn;
   exec?: OpenClawInferExec;
@@ -47,9 +47,9 @@ type SynthesizeTtsFn = (request: {
   model?: string;
   signal?: AbortSignal;
   exec?: OpenClawInferExec;
-}) => Promise<void>;
-type ConvertMp3ToPcmFn = (request: {
-  mp3Path: string;
+}) => Promise<string>;
+type ConvertAudioToPcmFn = (request: {
+  audioPath: string;
   sampleRate: number;
   signal?: AbortSignal;
 }) => Promise<Buffer>;
@@ -81,10 +81,10 @@ export class OpenClawInferTtsSession {
     let tempDir: string | undefined;
     try {
       tempDir = await this.createTempDir();
-      const mp3Path = join(tempDir, 'reply.mp3');
-      await this.synthesize({
+      // A fallback provider may change the requested extension (e.g. WAV).
+      const audioPath = await this.synthesize({
         text: this.opts.text,
-        outputPath: mp3Path,
+        outputPath: join(tempDir, 'reply.mp3'),
         voice: this.opts.voice,
         model: this.opts.model,
         signal: this.abortController.signal,
@@ -92,8 +92,8 @@ export class OpenClawInferTtsSession {
       });
       if (this.closed) return;
 
-      const pcm = await this.convertMp3ToPcm({
-        mp3Path,
+      const pcm = await this.convertAudioToPcm({
+        audioPath,
         sampleRate: this.sampleRate,
         signal: this.abortController.signal,
       });
@@ -123,16 +123,16 @@ export class OpenClawInferTtsSession {
     model?: string;
     signal?: AbortSignal;
     exec?: OpenClawInferExec;
-  }): Promise<void> {
+  }): Promise<string> {
     return this.opts.synthesize?.(request) ?? synthesizeTtsWithOpenClawInfer(request);
   }
 
-  private convertMp3ToPcm(request: {
-    mp3Path: string;
+  private convertAudioToPcm(request: {
+    audioPath: string;
     sampleRate: number;
     signal?: AbortSignal;
   }): Promise<Buffer> {
-    return this.opts.convertMp3ToPcm?.(request) ?? convertMp3ToPcm(request);
+    return this.opts.convertAudioToPcm?.(request) ?? convertAudioToPcm(request);
   }
 
   private createTempDir(): Promise<string> {
@@ -198,8 +198,8 @@ function sanitizedTtsErrorMessage(err: unknown): string {
     : `openclaw_infer_tts_failed: ${detail}`;
 }
 
-export function convertMp3ToPcm(request: {
-  mp3Path: string;
+export function convertAudioToPcm(request: {
+  audioPath: string;
   sampleRate?: number;
   signal?: AbortSignal;
 }): Promise<Buffer> {
@@ -212,7 +212,7 @@ export function convertMp3ToPcm(request: {
         '-loglevel',
         'error',
         '-i',
-        request.mp3Path,
+        request.audioPath,
         '-f',
         's16le',
         '-acodec',

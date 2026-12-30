@@ -15,10 +15,32 @@ function makeCallbacks() {
 }
 
 describe('OpenClawInferTtsSession', () => {
+  it('decodes the path returned by a fallback provider instead of the requested MP3', async () => {
+    const { cb, events } = makeCallbacks();
+    const audioPath = '/tmp/clawkie-tts-test/reply.wav';
+    const convertAudioToPcm = vi.fn(async () => Buffer.from([1, 2]));
+    new OpenClawInferTtsSession(
+      {
+        text: 'spoken reply',
+        createTempDir: async () => '/tmp/clawkie-tts-test',
+        cleanupTempDir: async () => undefined,
+        exec: async () => ({
+          stdout: JSON.stringify({ ok: true, outputs: [{ path: audioPath }] }),
+          stderr: '',
+        }),
+        convertAudioToPcm,
+      },
+      cb,
+    );
+    await vi.waitFor(() => expect(cb.onDone).toHaveBeenCalledOnce());
+    expect(convertAudioToPcm).toHaveBeenCalledWith(expect.objectContaining({ audioPath }));
+    expect(events).toEqual(['open', 'audio:0102', 'done']);
+  });
+
   it('synthesizes with OpenClaw infer, converts MP3 to PCM, and emits audio lifecycle callbacks', async () => {
     const { cb, events } = makeCallbacks();
-    const synthesize = vi.fn(async () => undefined);
-    const convertMp3ToPcm = vi.fn(async () => Buffer.from([1, 2, 3, 4]));
+    const synthesize = vi.fn(async () => '/tmp/clawkie-tts-test/reply.mp3');
+    const convertAudioToPcm = vi.fn(async () => Buffer.from([1, 2, 3, 4]));
     const cleanupTempDir = vi.fn(async () => undefined);
 
     new OpenClawInferTtsSession(
@@ -27,7 +49,7 @@ describe('OpenClawInferTtsSession', () => {
         voice: 'rex',
         model: 'openai/gpt-4o-mini-tts',
         synthesize,
-        convertMp3ToPcm,
+        convertAudioToPcm,
         createTempDir: async () => '/tmp/clawkie-tts-test',
         cleanupTempDir,
       },
@@ -44,9 +66,9 @@ describe('OpenClawInferTtsSession', () => {
         model: 'openai/gpt-4o-mini-tts',
       }),
     );
-    expect(convertMp3ToPcm).toHaveBeenCalledWith(
+    expect(convertAudioToPcm).toHaveBeenCalledWith(
       expect.objectContaining({
-        mp3Path: '/tmp/clawkie-tts-test/reply.mp3',
+        audioPath: '/tmp/clawkie-tts-test/reply.mp3',
         sampleRate: TTS_SAMPLE_RATE,
       }),
     );
@@ -66,7 +88,7 @@ describe('OpenClawInferTtsSession', () => {
             stderr: '401 missing api_key=super-secret',
           });
         },
-        convertMp3ToPcm: vi.fn(async () => Buffer.from([1, 2])),
+        convertAudioToPcm: vi.fn(async () => Buffer.from([1, 2])),
         createTempDir: async () => '/tmp/clawkie-tts-test',
         cleanupTempDir: async () => undefined,
       },

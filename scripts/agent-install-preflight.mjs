@@ -351,7 +351,7 @@ async function runFfmpegPresenceCheck({ runCommand, cwd }) {
 async function runTtsChecks({ runCommand, tempRoot, cwd }) {
   const dir = await mkdtemp(join(tempRoot, 'clawkie-preflight-tts-'));
   try {
-    const outputPath = join(dir, 'reply.mp3');
+    let outputPath = join(dir, 'reply.mp3');
     const pcmPath = join(dir, 'reply.pcm');
     const tts = await runNamedCheck('openclaw-infer-tts', {
       command: 'openclaw',
@@ -367,6 +367,8 @@ async function runTtsChecks({ runCommand, tempRoot, cwd }) {
       validate: async (result) => {
         const jsonValidation = validateInferJson(result);
         if (jsonValidation) return jsonValidation;
+        const returnedPath = JSON.parse(result.stdout)?.outputs?.[0]?.path;
+        if (typeof returnedPath === 'string' && returnedPath) outputPath = returnedPath;
         if (!existsSync(outputPath)) return 'TTS command succeeded but did not create the output file.';
         const info = await stat(outputPath);
         return info.size > 0 ? null : 'TTS command created an empty output file.';

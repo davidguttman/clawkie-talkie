@@ -142,7 +142,7 @@ export function parseInferTranscript(stdout: string): string {
   return text;
 }
 
-export function parseInferTtsOutput(stdout: string): void {
+export function parseInferTtsOutput(stdout: string): string {
   let parsed: InferTtsEnvelope;
   try {
     parsed = JSON.parse(stdout) as InferTtsEnvelope;
@@ -159,6 +159,7 @@ export function parseInferTtsOutput(stdout: string): void {
   if (typeof path !== 'string' || path.length === 0) {
     throw new Error('OpenClaw infer output missing TTS path');
   }
+  return path;
 }
 
 export function parseInferTtsProviders(stdout: string): TtsCatalog {
@@ -221,7 +222,7 @@ export interface SynthesizeTtsWithOpenClawInferOptions {
 
 export async function synthesizeTtsWithOpenClawInfer(
   opts: SynthesizeTtsWithOpenClawInferOptions,
-): Promise<void> {
+): Promise<string> {
   const command = buildInferTtsCommand({
     text: opts.text,
     outputPath: opts.outputPath,
@@ -232,7 +233,7 @@ export async function synthesizeTtsWithOpenClawInfer(
 
   try {
     const result = await runExec({ ...command, signal: opts.signal });
-    parseInferTtsOutput(result.stdout);
+    return parseInferTtsOutput(result.stdout);
   } catch (error) {
     if (error instanceof OpenClawInferError) throw error;
     const stderr = stderrFromError(error);
