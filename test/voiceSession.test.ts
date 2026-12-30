@@ -1004,6 +1004,19 @@ describe('voice session OpenClaw infer STT runtime', () => {
     });
   });
 
+  it('discards an active recording on stt.cancel without submitting a turn', async () => {
+    const { session } = makeVoiceSession();
+    sendControl(session, { t: 'stt.start' });
+    await vi.waitFor(() => expect(sttMocks.inferCtor).toHaveBeenCalledTimes(1));
+    const stt = sttMocks.inferCtor.mock.results[0].value;
+    stt.cb.onReady();
+    sendPeerData(session, Buffer.from([1, 2, 3, 4]));
+    sendControl(session, { t: 'stt.cancel' });
+    expect(stt.close).toHaveBeenCalledOnce();
+    expect(stt.signalAudioDone).not.toHaveBeenCalled();
+    expect(chatMocks.runChat).not.toHaveBeenCalled();
+  });
+
   it('opens final-turn STT without phrase chunks when WASM VAD init fails', async () => {
     const createSpeechDetector = vi.fn(async () => {
       throw new Error('vad unavailable');

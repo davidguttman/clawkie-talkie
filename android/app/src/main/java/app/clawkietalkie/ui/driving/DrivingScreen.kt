@@ -188,6 +188,7 @@ fun DrivingScreen(
     // Compact gutter raised from 2 → 8 so the status pill + gear always sit
     // well inside the viewport on narrow phones.
     val sidePad = if (compact) 8.dp else 22.dp
+    val showCancel = displayState == DrivingState.RECORDING && loop.canCancelRecording
     val replayEnabled = onReplay != null && canReplay
 
     val pressFeedback: () -> Unit = {
@@ -359,9 +360,13 @@ fun DrivingScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 FooterButton(
-                    icon = "↺",
-                    label = "REPLAY",
-                    onClick = if (replayEnabled) onReplay else null,
+                    icon = if (showCancel) "×" else "↺",
+                    label = if (showCancel) "CANCEL" else "REPLAY",
+                    onClick = when {
+                        showCancel -> controller::cancelRecording
+                        replayEnabled -> onReplay
+                        else -> null
+                    },
                     compact = compact,
                     modifier = Modifier.weight(1f),
                 )

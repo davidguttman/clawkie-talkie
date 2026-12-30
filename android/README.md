@@ -50,7 +50,9 @@ the system default. The order and device identities are not sent to the daemon.
 - Tap to talk, wait for the tone and **Speak now** with the actual microphone,
   then speak. **Getting mic ready…** means the route is settling, PCM hasn't
   arrived yet or the daemon hasn't acknowledged transcription. Tap again
-  during startup to cancel. Early frames are buffered for about a second.
+  during startup to cancel. Once recording, tap **Cancel** in place of Replay
+  to discard the turn, or use the big button to stop and send. Early frames
+  are buffered for about a second.
 - The first usable mic wins for the turn. If the input is lost, Clawkie
   tries the remaining preferences without starting a new transcription.
   Higher priorities are tried again on the next turn.

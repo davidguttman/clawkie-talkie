@@ -47,6 +47,7 @@ data class DrivingUiState(
     val activeInput: String? = null,
     val preparingMic: Boolean = false,
     val canCancelStart: Boolean = false,
+    val canCancelRecording: Boolean = false,
     val liveText: String = "",
     val isTranscribing: Boolean = false,
     val lastTurn: Turn? = null,
@@ -121,15 +122,22 @@ class DrivingController(
     // Public UI inputs
     // ------------------------------------------------------------------
 
+    fun cancelRecording() {
+        // A delayed tap must never affect a submitted turn or another phone's mic.
+        if (ctx.state != DrivingState.RECORDING || (pendingSttStart == null && sttHandle == null)) return
+        accumulated.clear()
+        runCancelMic()
+        ctx = ctx.copy(state = DrivingState.IDLE)
+        setTranscript(CurrentTurnTranscript())
+        syncVisualizer()
+        publish()
+    }
+
     fun tap() {
         if (ctx.state == DrivingState.RECORDING && !micWasLive &&
             (pendingSttStart != null || sttHandle != null)
         ) {
-            runCancelMic()
-            ctx = ctx.copy(state = DrivingState.IDLE)
-            setTranscript(CurrentTurnTranscript())
-            syncVisualizer()
-            publish()
+            cancelRecording()
             return
         }
         if (ctx.state == DrivingState.IDLE) {
@@ -609,6 +617,7 @@ class DrivingController(
             activeInput = input,
             preparingMic = localRecording && input == null,
             canCancelStart = localRecording && !micWasLive,
+            canCancelRecording = localRecording && micWasLive,
             liveText = displayedCaptionText(ctx, currentTurnTranscript.text),
             isTranscribing = isCurrentTurnTranscribing(ctx.state, currentTurnTranscript),
             lastTurn = lastTurn,

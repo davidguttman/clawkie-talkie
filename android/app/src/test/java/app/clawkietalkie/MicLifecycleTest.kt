@@ -48,6 +48,26 @@ class MicLifecycleTest {
         assertEquals(listOf("record", "stt.start", "release", "detach"), events)
     }
 
+    @Test fun cancelDuringSpeechDropsQueuedFramesAndDoesNotSubmit() = runBlocking {
+        lateinit var frame: (ByteArray) -> Unit
+        val base = options()
+        val handle = startDaemonStt(SttStartOptions(
+            sendControl = base.sendControl,
+            sendBinary = { events += "audio" },
+            addControlListener = base.addControlListener,
+            isConnected = base.isConnected,
+            audioSource = object : AudioSource {
+                override val kind = "test"
+                override fun start(onFrame: (ByteArray) -> Unit) { frame = onFrame }
+                override fun stop() { events += "release" }
+            },
+            chunkConfig = app.clawkietalkie.voice.SttChunkConfig(100, 3200),
+        ))
+        repeat(3) { frame(ByteArray(2048)) } // One batch sent, one frame still queued.
+        handle.cancel()
+        assertEquals(listOf("stt.start", "audio", "release", "detach", "stt.cancel"), events)
+    }
+
     @Test fun cancellationReleasesRoute() = runBlocking {
         startDaemonStt(options()).cancel()
         assertEquals(listOf("record", "stt.start", "release", "detach", "stt.cancel"), events)
