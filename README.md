@@ -136,10 +136,10 @@ Phone / browser                          User's machine
                  │                                      │
                  │ signaling only                       │ local process calls
                  ▼                                      ▼
-          https://api.rambly.app                  openclaw
+          https://bouncebyte.dev                  openclaw
 ```
 
-The signaling service helps the browser and daemon find each other. By default this is the hosted rambly-compatible broker; custom signaling/ICE/TURN is documented in [Custom Clawkie Talkie stack](./docs/custom-stack.md). The voice session itself runs over WebRTC. The daemon shells out to OpenClaw for transcription, the agent turn, reply delivery, and speech synthesis.
+The signaling service helps the browser and daemon find each other. By default this is [BounceByte](https://bouncebyte.dev), with the older `https://api.rambly.app` broker as a fallback for apps and daemons that predate it; custom signaling/ICE/TURN is documented in [Custom Clawkie Talkie stack](./docs/custom-stack.md). The voice session itself runs over WebRTC. The daemon shells out to OpenClaw for transcription, the agent turn, reply delivery, and speech synthesis.
 
 There is no inbound HTTP port for the daemon. It connects outbound to signaling and providers.
 

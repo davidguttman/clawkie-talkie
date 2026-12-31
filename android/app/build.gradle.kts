@@ -19,7 +19,7 @@ android {
 
         // Transport defaults mirror the web client's Vite env fallbacks
         // (VITE_SIGNAL_SERVER / VITE_ICE_SERVERS_JSON / VITE_DEFAULT_HOST_ID).
-        buildConfigField("String", "SIGNAL_SERVER", "\"${project.findProperty("ct.signalServer") ?: "https://api.rambly.app"}\"")
+        buildConfigField("String", "SIGNAL_SERVER", "\"${project.findProperty("ct.signalServer") ?: "relay+https://bouncebyte.dev,https://api.rambly.app"}\"")
         buildConfigField("String", "ICE_SERVERS_JSON", "\"${project.findProperty("ct.iceServersJson") ?: ""}\"")
         buildConfigField("String", "DEFAULT_HOST_ID", "\"${project.findProperty("ct.defaultHostId") ?: ""}\"")
         buildConfigField("String", "WEB_ORIGIN", "\"${project.findProperty("ct.webOrigin") ?: "https://clawkietalkie.app"}\"")

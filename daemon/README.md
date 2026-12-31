@@ -4,7 +4,7 @@ Local rendezvous daemon for Clawkie-Talkie.
 
 For end-user Mac/Linux installation, credentials, persistence, verification, and troubleshooting, see [Install the Clawkie Talkie daemon](../docs/install-daemon.md).
 
-The daemon subscribes to a rambly-style signaling server (SSE subscribe + HTTP
+The daemon subscribes to its signaling servers (SSE subscribe + HTTP
 POST signal) on a stable UUID room — the `host=H` rendezvous/control room. The
 daemon prints `/dashboard/#host=H` for the host dashboard; a browser landing on a
 `/voice#host=H&session=S` link joins that rendezvous
@@ -124,8 +124,9 @@ running the agent.
 
 ## Signaling
 
-Daemon and browser share the hosted rambly-style signaling broker at
-`https://api.rambly.app`. The signaling server only carries SDP/ICE;
+Daemon and browser meet on `https://bouncebyte.dev`. The daemon also listens on
+the older `https://api.rambly.app` broker so phones running an older app can
+still reach it. The signaling servers only carry SDP/ICE;
 application traffic flows over the WebRTC DataChannel directly between phone
 and daemon.
 

@@ -3,7 +3,7 @@
 Clawkie Talkie defaults to the hosted stack:
 
 - Frontend: `https://clawkietalkie.app`
-- Signaling: `https://api.rambly.app`
+- Signaling: `https://bouncebyte.dev`, with `https://api.rambly.app` as a fallback
 - ICE: hosted STUN/TURN defaults
 - Daemon: local user service that connects outbound
 
@@ -28,6 +28,19 @@ The repo-local signaling server is intentionally minimal. It is rambly-compatibl
 - basic CORS/preflight support
 
 It does **not** handle media, transcripts, persistence, auth, room ownership, or rate limiting.
+
+## Signaling server list
+
+`--signal-server`, `CT_SIGNAL_SERVER` and `VITE_SIGNAL_SERVER` take a comma-separated list, in order of preference. The hosted default is:
+
+```text
+relay+https://bouncebyte.dev,https://api.rambly.app
+```
+
+- `relay+https://…` is a [BounceByte](https://github.com/davidguttman/byte-relay)-style broadcast relay. Any deployment of it works.
+- A plain `https://…` is a rambly-compatible room broker, such as the repo-local server below.
+
+The daemon listens on every server in the list. A phone tries the first and brings up the rest if it fails or nobody answers within 2.5 seconds. Everything sent to a relay is visible to anyone who knows the room name.
 
 ## Custom signaling
 

@@ -20,7 +20,7 @@ import java.security.SecureRandom
 import java.util.concurrent.Executors
 
 // WebRTC client. Joins a "room" named after the daemon's UUID via the
-// rambly-style signaling server; the daemon (already in the room) is the
+// signaling server (see SignalClient.kt); the daemon (already in the room) is the
 // initiator per the rambly convention and sends the SDP offer. The phone
 // never initiates. The DataChannel carries JSON control frames + binary
 // PCM16 audio; the daemon's TTS audio additionally arrives as a remote
@@ -82,7 +82,8 @@ class RtcClient(
         roomName = hostPeerId,
         listener = object : SignalListener {
             override fun onError(error: Throwable) {
-                run { if (!closed) setStatus(RtcStatus.ERROR, "signal:${error.message}") }
+                // Signaling only matters until the peer link is up.
+                run { if (!closed && !channelOpen) setStatus(RtcStatus.ERROR, "signal:${error.message}") }
             }
 
             override fun onAnnounce(peerId: String) {

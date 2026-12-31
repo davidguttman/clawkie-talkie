@@ -6,7 +6,7 @@
 // Manual override:
 //   npm run daemon -- --session-id <sid> --client-origin <url>
 //
-// The daemon subscribes to the hosted rambly-style signaling broker
+// The daemon subscribes to the hosted signaling servers
 // under a UUID token generated each session (or overridden via
 // DAEMON_PEER_ID env). The phone discovers the daemon via
 // `/dashboard/#host=<uuid>` for the host dashboard or `/voice#host=...&session=...`

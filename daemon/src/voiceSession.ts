@@ -289,6 +289,7 @@ export class VoiceSession {
       signalServer: opts.signalServer,
       peerId: opts.roomId,
       roomName: opts.roomId,
+      role: 'host',
     });
 
     this.signalClient.on('error', (err) => {

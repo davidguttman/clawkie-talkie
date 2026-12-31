@@ -115,6 +115,7 @@ export class DaemonPeer {
       signalServer: this.signalServer,
       peerId: opts.peerId,
       roomName: opts.peerId,
+      role: 'host',
     });
 
     this.signalClient.on('open', () => {

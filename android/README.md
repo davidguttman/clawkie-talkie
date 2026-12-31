@@ -3,7 +3,7 @@
 Native Android port of the Clawkie Talkie web client (`client/`). Same
 product, same protocol, same design: a walkie-talkie voice surface for an
 existing OpenClaw session, talking to the same local daemon through the same
-rambly-style signaling broker and WebRTC data channel.
+signaling servers and WebRTC data channel.
 
 The web client remains the source of truth. Every layer here is a 1:1 mirror
 of a web-client module:
@@ -29,7 +29,8 @@ of a web-client module:
 
 Identical to the browser: the app joins the signaling room named by the
 daemon's `host` peer ID (SSE subscribe + HTTP POST against
-`https://api.rambly.app` by default), waits for the daemon's SDP offer,
+`https://bouncebyte.dev` by default, falling back to
+`https://api.rambly.app` for daemons that predate it), waits for the daemon's SDP offer,
 answers as a non-initiator, then speaks protocol v1 over the data channel
 (`client.hello` → `daemon.hello` → `rendezvous.join` → per-session voice
 room). Mic audio is PCM16LE mono 16 kHz binary frames on the data channel;

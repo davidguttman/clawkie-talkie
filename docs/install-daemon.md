@@ -411,7 +411,7 @@ The link is missing required handoff fields. A real voice handoff URL needs `hos
 
 ### Signaling or WebRTC never connects
 
-Check outbound network access to the signaling server. By default, both daemon and browser use `https://api.rambly.app` plus the configured STUN/TURN servers. Corporate firewalls, proxies, or blocked UDP/TURN traffic can prevent a WebRTC connection.
+Check outbound network access to the signaling server. By default, both daemon and browser use `https://bouncebyte.dev`, with `https://api.rambly.app` as a fallback, plus the configured STUN/TURN servers. Corporate firewalls, proxies, or blocked UDP/TURN traffic can prevent a WebRTC connection.
 
 ### Port conflicts
 

@@ -1,4 +1,4 @@
-// Browser WebRTC client. Uses a rambly-style signaling server (SSE
+// Browser WebRTC client. Uses the signaling servers in signal.ts (SSE
 // subscribe + HTTP POST signal) to discover the daemon, then connects
 // over WebRTC via simple-peer.
 //
@@ -34,7 +34,7 @@ export interface RtcClientOptions {
 const DEFAULT_SIGNAL_SERVER =
   typeof import.meta.env.VITE_SIGNAL_SERVER === 'string' && import.meta.env.VITE_SIGNAL_SERVER.length > 0
     ? import.meta.env.VITE_SIGNAL_SERVER
-    : 'https://api.rambly.app';
+    : 'relay+https://bouncebyte.dev,https://api.rambly.app';
 
 const HOSTED_DEFAULT_ICE_SERVERS: RTCIceServer[] = [
   { urls: 'stun:stun.l.google.com:19302' },
@@ -120,13 +120,15 @@ export class RtcClient {
       signalServer: opts.signalServer ?? DEFAULT_SIGNAL_SERVER,
       peerId: this.peerId,
       roomName: opts.hostPeerId,
+      role: 'phone',
     });
 
     this.signalClient.on('open', () => {
       // Subscribed; the server will announce us to the daemon.
     });
     this.signalClient.on('error', (err) => {
-      if (this.closed) return;
+      // Signaling only matters until the peer link is up.
+      if (this.closed || this.peer?.connected) return;
       this.setStatus('error', `signal:${err.message}`);
     });
     this.signalClient.on('announce', ({ peerId }) => {
