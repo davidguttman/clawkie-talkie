@@ -172,9 +172,9 @@ describe('DrivingScreen OpenClaw session preview restore', () => {
 
     expect(rendered.container.textContent).toContain('OpenClaw assistant preview restored on open.');
     expect(rendered.container.textContent).not.toContain('User preview must not become an AI caption.');
-    expect(rendered.container.textContent).toContain('READY');
-    expect(rendered.container.textContent).toContain('TAP TO TALK');
-    expect(rendered.container.textContent).not.toContain('TAP TO SILENCE');
+    expect(rendered.container.textContent).toContain('Tap to talk');
+    expect(rendered.container.textContent).toContain('Tap to talk');
+    expect(rendered.container.textContent).not.toContain('Tap to silence');
 
     await rendered.cleanup();
   });
@@ -218,7 +218,7 @@ describe('DrivingScreen OpenClaw session preview restore', () => {
 });
 
 describe('DrivingScreen waveform wiring', () => {
-  it('passes driving loop intensities directly to LiveWave', () => {
+  it('passes driving loop intensities directly to the scene', () => {
     const source = readFileSync(resolve(root, 'client/src/screens/Driving.tsx'), 'utf8');
 
     expect(source).not.toContain('idleIntensities');
@@ -226,41 +226,16 @@ describe('DrivingScreen waveform wiring', () => {
     expect(source).not.toContain('waveIntensities');
     expect(source).toContain('intensities={displayIntensities}');
   });
-
-  it('does not smooth LiveWave bar height changes in CSS', () => {
-    const source = readFileSync(resolve(root, 'client/src/components/Phone.tsx'), 'utf8');
-
-    expect(source).not.toContain('height 40ms ease-out');
-  });
 });
 
 describe('DrivingScreen settings button', () => {
-  it('lays out the driving header as status left, session label centered, settings right', () => {
+  it('puts the session name left and settings right, and truncates a long name', () => {
     const source = readFileSync(resolve(root, 'client/src/screens/Driving.tsx'), 'utf8');
+    const header = source.slice(source.indexOf('{/* header —'), source.indexOf('{/* caption —'));
 
-    const headerBlock = source.slice(
-      source.indexOf('{/* header —'),
-      source.indexOf('{/* caption —'),
-    );
-    const statusIndex = headerBlock.indexOf('{statePill}');
-    const labelIndex = headerBlock.indexOf('{headerLabel}');
-    const settingsIndex = headerBlock.indexOf('aria-label="Settings"');
-
-    expect(statusIndex).toBeGreaterThan(-1);
-    expect(labelIndex).toBeGreaterThan(statusIndex);
-    expect(settingsIndex).toBeGreaterThan(labelIndex);
-
-    expect(headerBlock).toContain("display: 'grid'");
-    expect(headerBlock).toContain("gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)'");
-    expect(headerBlock).toContain("gridColumn: '1'");
-    expect(headerBlock).toContain("justifySelf: 'start'");
-    expect(headerBlock).toContain("gridColumn: '1 / -1'");
-    expect(headerBlock).toContain("justifySelf: 'center'");
-    expect(headerBlock).toContain("maxWidth: compact ? 'calc(100% - 196px)' : 'calc(100% - 280px)'");
-    expect(headerBlock).toContain("gridColumn: '3'");
-    expect(headerBlock).toContain("justifySelf: 'end'");
-    expect(headerBlock).toContain("overflow: 'hidden'");
-    expect(headerBlock).toContain("textOverflow: 'ellipsis'");
+    expect(header.indexOf('{headerLabel}')).toBeGreaterThan(-1);
+    expect(header.indexOf('aria-label="Settings"')).toBeGreaterThan(header.indexOf('{headerLabel}'));
+    expect(header).toContain("textOverflow: 'ellipsis'");
   });
 
   it('renders the settings gear in both compact and desktop headers', () => {
@@ -278,10 +253,7 @@ describe('DrivingScreen settings button', () => {
     expect(source).toContain('aria-label="Settings"');
     expect(settingsButton).toContain('width: 48');
     expect(settingsButton).toContain('height: 48');
-    expect(settingsButton).toContain('fontSize: 32');
     expect(settingsButton).toContain('lineHeight: 1');
-    expect(settingsButton).toContain('aria-hidden="true"');
-    expect(settingsButton).toContain('⚙︎');
     expect(settingsButton).not.toContain('width: 38');
     expect(settingsButton).not.toContain('height: 38');
     expect(settingsButton).not.toContain('fontSize: 21');
@@ -336,7 +308,7 @@ describe('DrivingScreen media-session headset control', () => {
     mocks.drivingLoop.current = baseDrivingLoop({ state: 'recording' });
     const rendered = await renderDriving();
 
-    expect(rendered.container.textContent).toContain('TAP TO STOP');
+    expect(rendered.container.textContent).toContain('Tap to send');
 
     await rendered.cleanup();
   });
@@ -539,7 +511,7 @@ describe('DrivingScreen hold music mute control', () => {
     expect(source).toContain('subscribeHoldMusicMuted(setHoldMusicMutedState)');
     expect(source).toContain("'Mute hold music'");
     expect(source).toContain("'Unmute hold music'");
-    expect(source).toMatch(/holdMusicMuted\s*\?\s*'⊘'\s*:\s*'◐'/);
+    expect(source).toContain('muted={holdMusicMuted}');
   });
 });
 
@@ -547,8 +519,8 @@ describe('DrivingScreen caption readability', () => {
   it('uses a larger named font size for compact driving captions', () => {
     const source = readFileSync(resolve(root, 'client/src/screens/Driving.tsx'), 'utf8');
 
-    expect(source).toContain('COMPACT_DRIVING_CAPTION_FONT_SIZE = 22');
-    expect(source).toContain('DEFAULT_DRIVING_CAPTION_FONT_SIZE = 16');
+    expect(source).toContain('COMPACT_DRIVING_CAPTION_FONT_SIZE = 28');
+    expect(source).toContain('DEFAULT_DRIVING_CAPTION_FONT_SIZE = 32');
     expect(source).toContain('const captionFontMetrics = compact ? COMPACT_DRIVING_CAPTION_METRICS : DEFAULT_DRIVING_CAPTION_METRICS;');
     expect(source).toContain('fontSize: captionFontMetrics.fontSize');
     expect(source).toContain('lineHeight: captionFontMetrics.lineHeight');
@@ -711,15 +683,10 @@ describe('DrivingScreen active session favorite control', () => {
     expect(source).toContain('favoriteSession?: RecentSession;');
     expect(source).toContain('const favoriteSessionTarget = activeSession ?? favoriteSession;');
     expect(source).toContain('const activeSessionFavorite = Boolean(activeSession?.favorite);');
-    expect(source).toContain('label="FAVORITE"');
-    expect(source).toContain("icon={activeSessionFavorite ? '★' : '☆'}");
+    expect(source).toContain('label={activeSessionFavorite ? \'Starred\' : \'Star\'}');
     expect(source).toContain("? 'Unfavorite session'");
     expect(source).toContain("ariaPressed={favoriteSessionTarget ? activeSessionFavorite : undefined}");
     expect(source).toContain('const selected = ariaPressed === true && !disabled;');
-    expect(source).toContain('border: `1px solid ${selected ? `${HIFI.ai}aa` : HIFI.stroke}`');
-    expect(source).toContain('background: selected ? `${HIFI.ai}18` : HIFI.surface');
-    expect(source).toContain('color: disabled ? HIFI.ink4 : selected ? HIFI.ai : HIFI.ink');
-    expect(source).toContain('boxShadow: selected ? `0 0 18px ${HIFI.ai}22` : undefined');
     expect(source).toContain('onClick={');
     expect(source).toContain('() => rtc.toggleRecentSessionFavorite(favoriteSessionTarget)');
     expect(source).toContain("'Favorite session unavailable'");
@@ -739,9 +706,9 @@ describe('DrivingScreen sessions navigation control', () => {
     const source = readFileSync(resolve(root, 'client/src/screens/Driving.tsx'), 'utf8');
 
     expect(source).toContain("gridTemplateColumns: '1fr 1fr 1fr'");
-    expect(source).toContain('label="REPLAY"');
-    expect(source).toContain('label="FAVORITE"');
-    expect(source).toContain('label="SESSIONS"');
+    expect(source).toContain('label="Replay"');
+    expect(source).toContain('label={activeSessionFavorite ? \'Starred\' : \'Star\'}');
+    expect(source).toContain('label="Sessions"');
     expect(source).toContain('onClick={onSessions}');
     expect(source).not.toContain('function SessionPicker(');
     expect(source).not.toContain('sessionPickerOpen');

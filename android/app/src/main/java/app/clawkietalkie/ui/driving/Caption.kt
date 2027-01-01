@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -33,6 +32,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -74,8 +74,8 @@ fun DrivingCaption(
         else -> null
     }
 
-    val fontSize = if (compact) 22.sp else 16.sp
-    val lineHeight = if (compact) (22 * 1.35).sp else (16 * 1.5).sp
+    val fontSize = if (compact) 28.sp else 32.sp
+    val lineHeight = if (compact) 36.sp else 44.sp
     val scrollState = rememberScrollState()
     val scope = rememberCoroutineScope()
 
@@ -163,7 +163,7 @@ fun DrivingCaption(
                     color = Hifi.ink,
                     fontSize = fontSize,
                     lineHeight = lineHeight,
-                    fontWeight = FontWeight.Normal,
+                    fontWeight = FontWeight.Medium,
                     fontFamily = Hifi.mono,
                     modifier = Modifier.weight(1f),
                 )
@@ -172,14 +172,6 @@ fun DrivingCaption(
                 }
                 Spacer(modifier = Modifier.width(10.dp))
             }
-            // Right border framing the transcript (`border-right` in CSS).
-            Box(
-                modifier = Modifier
-                    .align(Alignment.CenterEnd)
-                    .width(1.dp)
-                    .fillMaxSize()
-                    .background(Hifi.stroke),
-            )
         }
         if (errorMessage != null) {
             Row(
@@ -191,27 +183,25 @@ fun DrivingCaption(
                 Text(
                     text = errorMessage,
                     fontFamily = Hifi.mono,
-                    fontSize = 10.sp,
-                    letterSpacing = 1.sp,
+                    fontSize = 15.sp,
                     color = Hifi.errorRed,
                     fontWeight = FontWeight.SemiBold,
                     modifier = Modifier
                         .weight(1f)
-                        .heightIn(max = if (compact) 32.dp else 36.dp),
+                        .heightIn(max = 64.dp),
                 )
                 if (canRetryConnection) {
                     val red = Hifi.accents.getValue("red").rec
                     Text(
                         text = "RECONNECT",
                         fontFamily = Hifi.mono,
-                        fontSize = 10.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.sp,
                         color = red,
                         modifier = Modifier
                             .padding(start = 8.dp)
-                            .border(1.dp, red.a(0x66), RoundedCornerShape(999.dp))
-                            .background(red.a(0x14), RoundedCornerShape(999.dp))
+                            .border(1.dp, red.a(0x66), RectangleShape)
+                            .background(red.a(0x14), RectangleShape)
                             .clickable { onRetryConnection() }
                             .padding(
                                 horizontal = if (compact) 8.dp else 10.dp,

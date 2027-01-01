@@ -8,28 +8,16 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+      href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
     <style>
       :root {
-        --bg: #000000;
-        --surface: #0c0c0e;
-        --surface2: #151518;
-        --stroke: rgba(255, 255, 255, 0.1);
-        --stroke-strong: rgba(255, 255, 255, 0.22);
-        --ink: #fafafa;
-        --ink2: #c4c4c8;
-        --ink3: #8c8c94;
-        --ink4: #5c5c62;
-        --accent: #5ad0e8;
-        --accent-glow: rgba(90, 208, 232, 0.45);
-        --amber: #ff9e3b;
-        --amber-glow: rgba(255, 158, 59, 0.45);
-        --think: #e8c25a;
-        --ai: #7fb8d0;
+        --bg: #08040f; --surface: #1a0d2e; --surface2: #2a1650; --sky: #320955;
+        --stroke: #3c2a5e; --stroke-strong: #6b4fa0;
+        --ink: #ffffff; --ink2: #e8e0f7; --ink3: #a593c4; --ink4: #7d6ba3;
+        --accent: #ff6ec7; --think: #f9f871; --ai: #5ffbf1;
         --mono: 'IBM Plex Mono', ui-monospace, monospace;
-        --sans: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
       }
       * { box-sizing: border-box; }
       html, body {
@@ -40,7 +28,7 @@
         overflow-x: hidden;
       }
       body {
-        font-family: var(--sans);
+        font-family: var(--mono);
         color: var(--ink);
         line-height: 1.55;
         min-height: 100vh;
@@ -49,30 +37,13 @@
       a { color: inherit; text-decoration: none; }
       code { overflow-wrap: anywhere; word-break: break-word; }
 
-      .page {
-        position: relative;
-        max-width: 1180px;
-        width: 100%;
-        margin: 0 auto;
-        padding: 28px 28px 80px;
-        overflow-x: clip;
+      .scene {
+        background: var(--sky) url(/art/night-drive.webp) center bottom / cover no-repeat;
+        image-rendering: pixelated;
+        border-bottom: 4px solid #1a0d2e;
       }
-      .page::before {
-        content: '';
-        position: absolute;
-        top: -160px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 920px;
-        height: 920px;
-        max-width: 100dvw;
-        background: radial-gradient(circle, var(--accent-glow) 0%, transparent 60%);
-        opacity: 0.18;
-        filter: blur(40px);
-        pointer-events: none;
-        z-index: 0;
-      }
-      .page > * { position: relative; z-index: 1; }
+      .page { max-width: 1180px; width: 100%; margin: 0 auto; padding: 0 28px; }
+      .scene .page { padding-top: 24px; }
 
       .topbar {
         display: flex;
@@ -86,30 +57,17 @@
         gap: 10px;
         font-family: var(--mono);
         font-weight: 700;
-        letter-spacing: 1.6px;
-        font-size: 13px;
+        font-size: 17px;
         color: var(--ink);
       }
-      .brand-mark {
-        width: 30px;
-        height: 30px;
-        border-radius: 9px;
-        background: radial-gradient(circle at 30% 28%, var(--accent) 0%, #1a3b44 100%);
-        box-shadow: 0 0 0 1px var(--accent) inset, 0 0 18px var(--accent-glow);
-        display: grid;
-        place-items: center;
-        color: #001016;
-        font-family: var(--mono);
-        font-weight: 700;
-        font-size: 13px;
-      }
+      .brand-mark { width: 49px; height: 62px; image-rendering: pixelated; }
       .topbar-link {
+        text-decoration: underline;
         padding: 10px 0;
         font-family: var(--mono);
-        font-size: 11px;
+        font-size: 14px;
         font-weight: 600;
-        letter-spacing: 1.4px;
-        color: var(--ink3);
+        color: var(--ink2);
       }
       .topbar-link:hover { color: var(--ink); }
       .topbar .spacer { flex: 1; }
@@ -118,90 +76,50 @@
         display: inline-flex;
         align-items: center;
         gap: 6px;
-        padding: 4px 10px;
-        border-radius: 20px;
-        border: 1px solid color-mix(in srgb, var(--accent) 35%, transparent);
-        background: color-mix(in srgb, var(--accent) 8%, transparent);
-        font-family: var(--mono);
-        font-size: 10px;
+        padding: 4px 8px;
+        border: 2px solid currentColor;
+        font-size: 11px;
         font-weight: 700;
-        letter-spacing: 1.2px;
-        color: var(--accent);
         white-space: nowrap;
       }
-      .pill .dot {
-        width: 6px;
-        height: 6px;
-        border-radius: 50%;
-        background: var(--accent);
-        box-shadow: 0 0 8px var(--accent);
-        animation: pulseDot 1.6s ease-in-out infinite;
-      }
-      @keyframes pulseDot {
-        0%, 100% { opacity: 1; transform: scale(1); }
-        50% { opacity: 0.45; transform: scale(1.3); }
-      }
-      @keyframes auraBreathe {
-        0%, 100% { transform: scale(1); opacity: 0.55; }
-        50% { transform: scale(1.08); opacity: 0.75; }
-      }
-      @keyframes auraPulse {
-        0% { transform: scale(0.92); opacity: 0.5; }
-        100% { transform: scale(1.22); opacity: 0; }
-      }
+      .pill .dot { width: 6px; height: 6px; background: currentColor; }
 
       .btn {
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 10px;
-        height: 48px;
-        padding: 0 22px;
-        border-radius: 14px;
-        border: 1px solid var(--stroke-strong);
-        background: var(--surface);
-        color: var(--ink);
-        font-family: var(--mono);
-        font-size: 12px;
-        font-weight: 700;
-        letter-spacing: 1.6px;
+        min-height: 54px;
+        margin: 3px;
+        padding: 8px 22px 13px;
+        border: 0;
+        background: var(--accent);
+        color: #261642;
+        font: 700 16px var(--mono);
         cursor: pointer;
-        transition: background 0.2s, border-color 0.2s, transform 0.15s;
+        box-shadow: 0 -3px 0 0 #1a0d2e, 0 3px 0 0 #1a0d2e, -3px 0 0 0 #1a0d2e, 3px 0 0 0 #1a0d2e,
+          inset 0 3px 0 0 #ffc0e6, inset 0 -5px 0 0 #d0308f;
       }
-      .btn:hover { background: var(--surface2); border-color: rgba(255, 255, 255, 0.32); }
-      .btn:active { transform: translateY(1px); }
-      .btn.primary {
-        background: radial-gradient(circle at 30% 28%, var(--accent) 0%, color-mix(in srgb, var(--accent) 65%, #000) 100%);
-        color: #001016;
-        border: none;
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 28px var(--accent-glow);
-      }
-      .btn.primary:hover { box-shadow: 0 0 0 1px var(--accent), 0 0 40px var(--accent-glow); }
-      .btn.primary.copied {
-        background: radial-gradient(circle at 30% 28%, var(--think) 0%, color-mix(in srgb, var(--think) 60%, #000) 100%);
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--think) 60%, transparent), 0 0 28px rgba(232, 194, 90, 0.45);
-      }
-      .btn .icon { font-family: var(--sans); font-size: 16px; }
+      .btn:hover { filter: brightness(1.06); }
+      .btn:active { translate: 0 3px; padding-bottom: 8px; box-shadow: 0 -3px 0 0 #1a0d2e, 0 3px 0 0 #1a0d2e, -3px 0 0 0 #1a0d2e, 3px 0 0 0 #1a0d2e; }
+      .btn:focus-visible, a:focus-visible { outline: 3px solid var(--think); outline-offset: 5px; }
 
       .hero {
         display: grid;
-        grid-template-columns: 1.2fr 1fr;
+        grid-template-columns: 1.5fr 1fr;
         gap: 56px;
         align-items: center;
-        padding: 72px 4px 56px;
+        padding: 48px 0 150px;
       }
       .hero h1 {
         font-family: var(--mono);
-        font-weight: 600;
-        font-size: clamp(40px, 6.4vw, 76px);
-        line-height: 1.04;
-        letter-spacing: -0.5px;
-        margin: 18px 0 18px;
+        font-weight: 700;
+        font-size: clamp(34px, 4.6vw, 54px);
+        line-height: 1.12;
+        text-shadow: 3px 3px 0 #1a0d2e;
+        margin: 0 0 18px;
       }
-      .hero h1 .accent {
-        color: var(--accent);
-        text-shadow: 0 0 24px var(--accent-glow);
-      }
+      .hero h1 .accent { color: var(--think); }
       .hero p.lede {
         color: var(--ink2);
         font-size: 18px;
@@ -210,54 +128,30 @@
       }
       .hero-cta { display: flex; flex-wrap: wrap; gap: 12px; }
       .device {
-        position: relative;
         width: 100%;
-        max-width: 360px;
-        aspect-ratio: 390 / 720;
+        max-width: 320px;
         margin-left: auto;
-        border-radius: 48px;
-        background: #000;
-        padding: 9px;
-        box-shadow:
-          0 0 0 1.5px #1e1e22,
-          0 40px 80px rgba(0, 0, 0, 0.6),
-          0 0 0 0.5px rgba(255, 255, 255, 0.04) inset;
+        padding: 4px;
+        background: #1a0d2e;
+        box-shadow: 0 -4px 0 0 #1a0d2e, 0 4px 0 0 #1a0d2e, -4px 0 0 0 #1a0d2e, 4px 0 0 0 #1a0d2e, 8px 8px 0 4px rgba(8, 4, 15, 0.5);
         --demo-state: var(--ink3);
-        --demo-state-glow: transparent;
       }
       .device[data-demo-phase="recording"] {
         --demo-state: var(--accent);
-        --demo-state-glow: var(--accent-glow);
       }
       .device[data-demo-phase="thinking"] {
         --demo-state: var(--think);
-        --demo-state-glow: rgba(232, 194, 90, 0.45);
       }
       .device[data-demo-phase="ai"] {
         --demo-state: var(--ai);
-        --demo-state-glow: rgba(127, 184, 208, 0.45);
       }
       .device-screen {
-        position: relative;
-        width: 100%;
-        height: 100%;
-        border-radius: 40px;
-        overflow: hidden;
+        font-family: var(--mono);
+        height: 500px;
         background: var(--bg);
         display: flex;
         flex-direction: column;
-        padding: 56px 18px 22px;
-        font-family: var(--mono);
-      }
-      .device-island {
-        position: absolute;
-        top: 11px;
-        left: 50%;
-        transform: translateX(-50%);
-        width: 110px;
-        height: 32px;
-        border-radius: 22px;
-        background: #000;
+        padding: 16px;
       }
       .device-header {
         display: flex;
@@ -265,19 +159,10 @@
         justify-content: space-between;
         font-family: var(--mono);
         font-size: 11px;
-        letter-spacing: 1.2px;
         color: var(--ink2);
         margin-bottom: 14px;
       }
-      .device-header .pill {
-        color: var(--demo-state);
-        border-color: color-mix(in srgb, var(--demo-state) 35%, transparent);
-        background: color-mix(in srgb, var(--demo-state) 8%, transparent);
-      }
-      .device-header .pill .dot {
-        background: var(--demo-state);
-        box-shadow: 0 0 8px var(--demo-state);
-      }
+      .device-header .pill { color: var(--demo-state); }
       .device-caption {
         font-family: var(--mono);
         font-size: 14px;
@@ -316,14 +201,11 @@
       .device-wave span {
         flex: 1;
         background: var(--demo-state);
-        border-radius: 2px;
-        box-shadow: 0 0 8px var(--demo-state-glow);
         animation: waveBar 1.1s ease-in-out infinite;
       }
       .device[data-demo-phase="idle"] .device-wave span {
         height: 18%;
         background: var(--ink4);
-        box-shadow: none;
         animation: none;
       }
       .device[data-demo-phase="thinking"] .device-wave span {
@@ -352,71 +234,23 @@
         position: relative;
       }
       .device-ptt {
-        position: relative;
-        width: 152px;
-        height: 152px;
-        border-radius: 50%;
+        width: 148px;
+        height: 148px;
         border: 0;
-        padding: 0;
+        padding: 0 0 8px;
         cursor: pointer;
-        appearance: none;
-        -webkit-appearance: none;
-        background: radial-gradient(circle at 30% 28%, var(--demo-state) 0%, color-mix(in srgb, var(--demo-state) 55%, #000) 100%);
-        box-shadow:
-          0 0 0 1px color-mix(in srgb, var(--demo-state) 40%, transparent),
-          0 0 44px var(--demo-state-glow),
-          inset 0 1px 0 rgba(255, 255, 255, 0.15);
-        display: grid;
-        place-items: center;
-        color: #001016;
-        font-family: var(--mono);
-        font-weight: 700;
-        transition: transform 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        background: var(--demo-state);
+        color: #08040f;
+        font: 700 14px var(--mono);
+        box-shadow: 0 -4px 0 0 var(--key-edge, var(--demo-state)), 0 4px 0 0 var(--key-edge, var(--demo-state)),
+          -4px 0 0 0 var(--key-edge, var(--demo-state)), 4px 0 0 0 var(--key-edge, var(--demo-state)),
+          inset 0 4px 0 0 rgba(255, 255, 255, 0.6), inset 0 -10px 0 0 rgba(0, 0, 0, 0.33);
       }
-      .device[data-demo-phase="idle"] .device-ptt {
-        background: radial-gradient(circle at 30% 28%, #1a1a1d 0%, #0a0a0b 100%);
-        box-shadow:
-          0 0 0 1px var(--stroke-strong),
-          inset 0 1px 0 rgba(255, 255, 255, 0.06),
-          0 18px 40px rgba(0, 0, 0, 0.6);
-        color: var(--ink);
-      }
-      .device-ptt:hover {
-        transform: scale(1.02);
-      }
-      .device-ptt:active {
-        transform: scale(0.96);
-      }
-      .device-ptt:focus-visible {
-        outline: 3px solid color-mix(in srgb, var(--demo-state) 70%, #fff);
-        outline-offset: 5px;
-      }
-      .device-ptt::before,
-      .device-ptt::after {
-        content: '';
-        position: absolute;
-        border-radius: 50%;
-        pointer-events: none;
-      }
-      .device-ptt::before {
-        inset: -28px;
-        background: radial-gradient(circle, var(--demo-state-glow) 0%, transparent 70%);
-        filter: blur(6px);
-        animation: auraBreathe 1.6s ease-in-out infinite;
-        opacity: 0.55;
-      }
-      .device-ptt::after {
-        inset: -56px;
-        border: 1.5px solid var(--demo-state);
-        opacity: 0.3;
-        animation: auraPulse 1.8s ease-out infinite;
-      }
-      .device[data-demo-phase="idle"] .device-ptt::before,
-      .device[data-demo-phase="idle"] .device-ptt::after {
-        display: none;
-      }
+      .device[data-demo-phase="idle"] .device-ptt { --key-edge: var(--stroke-strong); background: var(--surface2); color: var(--ink); }
+      .device-ptt:active { translate: 0 3px; }
+      .device-ptt:focus-visible { outline: 3px solid var(--think); outline-offset: 8px; }
       .device-ptt-glyph { font-size: 38px; line-height: 1; }
-      .device-ptt-label { font-size: 10px; letter-spacing: 1.8px; margin-top: 8px; }
+      .device-ptt-label { font-size: 12px; margin-top: 8px; }
       .device-footer {
         display: grid;
         grid-template-columns: 1fr 1fr;
@@ -425,21 +259,19 @@
       }
       .device-footer-btn {
         height: 44px;
-        border-radius: 12px;
         border: 1px solid var(--stroke);
         background: var(--surface);
         color: var(--ink);
         font-family: var(--mono);
-        font-size: 10px;
+        font-size: 12px;
         font-weight: 700;
-        letter-spacing: 1.4px;
         display: flex;
         align-items: center;
         justify-content: center;
         gap: 8px;
       }
 
-      section.block { padding: 64px 4px; }
+      section.block { padding: 56px 0 72px; }
       .steps {
         display: grid;
         grid-template-columns: repeat(3, 1fr);
@@ -451,8 +283,8 @@
       .step {
         position: relative;
         background: var(--surface);
-        border: 1px solid var(--stroke);
-        border-radius: 18px;
+        margin: 4px;
+        box-shadow: 0 -4px 0 0 var(--stroke), 0 4px 0 0 var(--stroke), -4px 0 0 0 var(--stroke), 4px 0 0 0 var(--stroke);
         padding: 24px 22px 28px;
         display: flex;
         flex-direction: column;
@@ -460,8 +292,8 @@
       }
       .step h2 {
         font-family: var(--mono);
-        font-weight: 600;
-        font-size: 22px;
+        font-weight: 700;
+        font-size: 20px;
         margin: 0;
         letter-spacing: -0.2px;
       }
@@ -473,8 +305,8 @@
       }
 
       @media (max-width: 900px) {
-        .page { padding: 22px 18px 60px; }
-        .hero { grid-template-columns: 1fr; gap: 40px; padding: 40px 0 24px; }
+        .page { padding: 0 18px; }
+        .hero { grid-template-columns: 1fr; gap: 36px; padding: 32px 0 120px; }
         .device { margin: 0 auto; max-width: 320px; }
         .steps { grid-template-columns: 1fr; }
         section.block { padding: 44px 0; }
@@ -482,12 +314,7 @@
       .label-mobile { display: none; }
       @media (max-width: 720px) {
         .hero-cta { flex-direction: column; align-items: stretch; }
-        .hero-cta .btn {
-          width: 100%;
-          padding: 0 16px;
-          font-size: 11px;
-          letter-spacing: 1.4px;
-        }
+        .hero-cta .btn { width: auto; }
         .label-desktop { display: none; }
         .label-mobile { display: inline; }
       }
@@ -500,9 +327,6 @@
           scroll-behavior: auto !important;
           transition-duration: 0.001ms !important;
         }
-        .page::before,
-        .device-ptt::before,
-        .device-ptt::after,
         .device-caret {
           display: none !important;
         }
@@ -514,14 +338,15 @@
     </style>
   </head>
   <body>
+    <div class="scene">
     <div class="page">
       <header class="topbar">
         <a class="brand" href="/">
-          <span class="brand-mark">C</span>
-          CLAWKIE-TALKIE
+          <img class="brand-mark" src="/art/clawkie.png" alt="" width="49" height="62" />
+          Clawkie-Talkie
         </a>
         <span class="spacer"></span>
-        <a class="topbar-link" href="https://github.com/davidguttman/clawkie-talkie">GITHUB</a>
+        <a class="topbar-link" href="https://github.com/davidguttman/clawkie-talkie">GitHub</a>
       </header>
 
       <section class="hero">
@@ -535,8 +360,8 @@
           </p>
           <div class="hero-cta">
             <button type="button" class="btn primary" data-copy-install>
-              <span class="label-desktop">COPY INSTALL INSTRUCTIONS FOR MY AGENT</span>
-              <span class="label-mobile">COPY AGENT INSTALL</span>
+              <span class="label-desktop">Copy install instructions for my agent</span>
+              <span class="label-mobile">Copy agent install</span>
               <span class="icon">⧉</span>
             </button>
           </div>
@@ -544,7 +369,6 @@
 
         <div class="device" data-demo-device data-demo-phase="idle" data-demo-live="false" aria-label="Clawkie-Talkie scripted voice demo">
           <div class="device-screen">
-            <div class="device-island"></div>
             <div class="device-header">
               <span>CLWK · f3c1 · agent</span>
               <span class="pill"><span class="dot"></span><span data-demo-pill>READY</span></span>
@@ -573,6 +397,9 @@
         </div>
       </section>
 
+    </div>
+    </div>
+    <div class="page" data-steps>
       <section class="block" aria-label="How it works">
         <ol class="steps">
           <li class="step">
@@ -814,14 +641,14 @@
               navigator.clipboard
                 .writeText(installText)
                 .then(function () {
-                  done('COPIED — PASTE INTO YOUR AGENT <span class="icon">✓</span>');
+                  done('Copied. Paste into your agent <span class="icon">✓</span>');
                 })
                 .catch(function () {
-                  done('COPY FAILED — SELECT TEXT BELOW');
+                  done('Copy failed. Select the text below');
                   showFallback();
                 });
             } else {
-              done('COPY UNSUPPORTED — SELECT TEXT BELOW');
+              done('Select the text below');
               showFallback();
             }
           });
@@ -833,11 +660,11 @@
           pre.textContent = installText;
           pre.style.cssText =
             'margin:24px auto 0;max-width:760px;padding:18px 20px;' +
-            'background:#0c0c0e;border:1px solid rgba(255,255,255,0.1);' +
-            'border-radius:14px;color:#c4c4c8;font-family:' +
+            'background:#1a0d2e;border:3px solid #6b4fa0;' +
+            'color:#e8e0f7;font-family:' +
             "'IBM Plex Mono',ui-monospace,monospace;font-size:12px;" +
             'white-space:pre-wrap;';
-          var page = document.querySelector('.page');
+          var page = document.querySelector('[data-steps]');
           if (page) page.appendChild(pre);
         }
       })();

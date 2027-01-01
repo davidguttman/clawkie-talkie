@@ -1,23 +1,18 @@
 package app.clawkietalkie.ui
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -28,22 +23,16 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathEffect
-import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import app.clawkietalkie.protocol.NewSessionCreateInput
@@ -57,11 +46,7 @@ import app.clawkietalkie.protocol.webOnlyNewSessionDestinationsCatalog
 import app.clawkietalkie.rtc.RecentSessionsSupportStatus
 import app.clawkietalkie.rtc.RtcSession
 import app.clawkietalkie.rtc.RtcStatus
-import app.clawkietalkie.storage.RecentSessionFavoriteState
 import kotlinx.coroutines.delay
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 import java.util.UUID
 
 // Recent-sessions dashboard. Mirror of the web client's Dashboard.tsx.
@@ -78,7 +63,6 @@ fun DashboardScreen(
     onNewSessionCreated: (RecentSession) -> Unit,
     onHistory: () -> Unit,
     onSettings: () -> Unit,
-    compact: Boolean,
 ) {
     val rtcState by rtc.state.collectAsState()
     var refreshPhase by remember { mutableStateOf(RefreshPhase.IDLE) }
@@ -130,8 +114,7 @@ fun DashboardScreen(
     }
 
     val waiting = refreshPhase != RefreshPhase.IDLE
-    val connectionLabel = formatConnectionLabel(rtcState.status, rtcState.detail)
-    val updatedLabel = formatUpdatedAt(rtcState.recentSessionsGeneratedAt)
+    val connectionLabel = formatConnectionLabel(rtcState.status)
     val supportStatus = rtcState.recentSessionsSupportStatus
     val hasResponse = rtcState.recentSessions.isNotEmpty() || rtcState.recentSessionsGeneratedAt != null
     val showUnsupported = supportStatus == RecentSessionsSupportStatus.UNSUPPORTED && !hasResponse
@@ -139,207 +122,84 @@ fun DashboardScreen(
     val rendezvousDetail = formatDaemonRendezvousDetail(rtcState.detail)
     val showError = rendezvousDetail != null && rtcState.status != RtcStatus.OPEN
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(
-                start = if (compact) 10.dp else 20.dp,
-                end = if (compact) 10.dp else 20.dp,
-                top = if (compact) 12.dp else 18.dp,
-                bottom = if (compact) 14.dp else 18.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(if (compact) 12.dp else 16.dp),
-    ) {
-        // Header
-        Row(verticalAlignment = Alignment.Top) {
-            Text(
-                text = "Recent Sessions",
-                fontSize = if (compact) 26.sp else 30.sp,
-                lineHeight = if (compact) 27.sp else 31.sp,
-                letterSpacing = (-0.8).sp,
-                color = Hifi.ink,
-                fontFamily = Hifi.sans,
-                modifier = Modifier.weight(1f),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (rtcState.newSessionsSupported) {
-                    Box(
-                        modifier = Modifier
-                            .widthIn(min = if (compact) 56.dp else 64.dp)
-                            .height(34.dp)
-                            .border(1.dp, Hifi.ai.a(0x66), RoundedCornerShape(12.dp))
-                            .background(Hifi.ai.a(0x14), RoundedCornerShape(12.dp))
-                            .clickable {
-                                newSessionOpen = true
-                                rtc.requestNewSessionDestinations()
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            "NEW",
-                            fontFamily = Hifi.mono,
-                            fontSize = 10.sp,
-                            fontWeight = FontWeight.Bold,
-                            letterSpacing = 1.1.sp,
-                            color = Hifi.ai,
-                            modifier = Modifier.padding(horizontal = 10.dp),
-                        )
-                    }
-                }
-                Box(
-                    modifier = Modifier
-                        .widthIn(min = if (compact) 76.dp else 84.dp)
-                        .height(34.dp)
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(12.dp))
-                        .clickable { onHistory() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        "HISTORY",
-                        fontFamily = Hifi.mono,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.1.sp,
-                        color = Hifi.ink2,
-                        modifier = Modifier.padding(horizontal = 10.dp),
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .size(34.dp)
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(12.dp))
-                        .clickable { onSettings() },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text("⚙", fontSize = 16.sp, color = Hifi.ink2)
-                }
-            }
-        }
+    if (newSessionOpen) {
+        NewSessionPanel(
+            rtc = rtc,
+            catalog = rtcState.newSessionDestinationsCatalog,
+            loadingDestinations = rtcState.newSessionDestinationsCatalog == null,
+            onClose = { newSessionOpen = false },
+            onCreated = onNewSessionCreated,
+        )
+        return
+    }
 
-        // Daemon connection card
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .border(1.dp, Hifi.stroke, RoundedCornerShape(16.dp))
-                .background(Color.White.copy(alpha = 0.035f), RoundedCornerShape(16.dp))
-                .padding(if (compact) 10.dp else 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ConnectionStatusPill(status = rtcState.status, label = connectionLabel)
-                val canRefresh = rtcState.canRetryConnection || (!waiting && rtcState.status == RtcStatus.OPEN)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                // The web switches hosts via the address bar URL; this pill is
-                // the Android equivalent and is always available, including
-                // while disconnected.
-                Box(
-                    modifier = Modifier
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(999.dp))
-                        .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(999.dp))
-                        .clickable { onSwitchHost() }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                ) {
-                    Text(
-                        text = "SWITCH HOST",
-                        fontFamily = Hifi.mono,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.1.sp,
-                        color = Hifi.ink,
-                    )
-                }
-                Box(
-                    modifier = Modifier
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(999.dp))
-                        .background(
-                            if (waiting && !rtcState.canRetryConnection) Color.White.copy(alpha = 0.04f)
-                            else Color.White.copy(alpha = 0.06f),
-                            RoundedCornerShape(999.dp),
-                        )
-                        .let { if (canRefresh) it.clickable {
-                            if (rtcState.canRetryConnection) rtc.retryConnection()
-                            else requestSessions(
-                                if (rtcState.recentSessionsGeneratedAt != null) RefreshPhase.REFRESHING
-                                else RefreshPhase.LOADING,
-                            )
-                        } else it }
-                        .padding(horizontal = 10.dp, vertical = 7.dp),
-                ) {
-                    Text(
-                        text = when {
-                            rtcState.canRetryConnection -> "RECONNECT"
-                            waiting -> "REFRESHING…"
-                            else -> "REFRESH"
-                        },
-                        fontFamily = Hifi.mono,
-                        fontSize = 10.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 1.1.sp,
-                        color = if (!canRefresh) Hifi.ink3 else Hifi.ink,
-                    )
-                }
-                }
-            }
-            Text(
-                text = "daemon connection" + (updatedLabel?.let { " · $it" } ?: ""),
-                fontFamily = Hifi.mono,
-                fontSize = 10.sp,
-                letterSpacing = 0.2.sp,
-                color = Hifi.ink3,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            if (showError && rendezvousDetail != null) Notice(rendezvousDetail, error = true)
-            if (showTimedOut) Notice("No recent-session response yet. The daemon may still be starting.", error = false)
-            if (showUnsupported) Notice("This daemon does not support host dashboard session discovery.", error = false)
-        }
-
-        // Weighted content area. The web new-session flow replaces the recent-session list;
-        // do the same on Android so destination catalogs get all remaining height.
-        if (newSessionOpen) {
-            NewSessionPanel(
-                rtc = rtc,
-                catalog = rtcState.newSessionDestinationsCatalog,
-                loadingDestinations = rtcState.newSessionDestinationsCatalog == null,
-                onClose = { newSessionOpen = false },
-                onCreated = onNewSessionCreated,
-                compact = compact,
-                modifier = Modifier.weight(1f),
-            )
-        } else {
-            // Sessions list
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                Text(
-                    "RECENT OPENCLAW SESSIONS",
-                    fontFamily = Hifi.mono,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
-                    color = Hifi.ink2,
+    PeekScreen(
+        title = "Sessions",
+        status = connectionLabel,
+        tone = when (rtcState.status) {
+            RtcStatus.OPEN -> PeekTone.OK
+            RtcStatus.ERROR, RtcStatus.CLOSED -> PeekTone.BAD
+            else -> PeekTone.BUSY
+        },
+        keys = {
+            if (rtcState.newSessionsSupported) {
+                PixelKey(
+                    label = "New",
+                    onClick = {
+                        newSessionOpen = true
+                        rtc.requestNewSessionDestinations()
+                    },
+                    modifier = Modifier.weight(1f),
+                    go = true,
                 )
-                if (rtcState.recentSessions.isNotEmpty()) {
-                    LazyColumn(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(
-                            rtcState.recentSessions,
-                            key = { "${it.session.sessionKey}:${it.session.sessionId}" },
-                        ) { row ->
-                            SessionButton(row = row, compact = compact, onSelect = onSelectSession)
-                        }
-                    }
-                } else {
-                    DashboardEmptyState(
-                        loading = waiting || supportStatus == RecentSessionsSupportStatus.PROBING,
-                        connected = rtcState.status == RtcStatus.OPEN,
-                        unsupported = showUnsupported,
+            }
+            PixelKey("History", onHistory, Modifier.weight(1f))
+            PixelKey("Settings", onSettings, Modifier.weight(1f))
+        },
+    ) {
+        if (showError && rendezvousDetail != null) item { PeekNotice(rendezvousDetail, error = true) }
+        if (showTimedOut) item { PeekNotice("No recent-session response yet. The daemon may still be starting.", error = false) }
+        if (showUnsupported) item { PeekNotice("This daemon does not support host dashboard session discovery.", error = false) }
+        if (rtcState.canRetryConnection) {
+            item { PixelKey("Reconnect", { rtc.retryConnection() }, Modifier.fillMaxWidth(), go = true) }
+        }
+        if (rtcState.recentSessions.isEmpty()) {
+            item {
+                PeekEmpty(
+                    when {
+                        showUnsupported -> "Session discovery is unavailable for this daemon."
+                        waiting || supportStatus == RecentSessionsSupportStatus.PROBING -> "Loading recent sessions…"
+                        rtcState.status == RtcStatus.OPEN ->
+                            "No recent sessions yet. Start or resume an OpenClaw conversation, then refresh."
+                        else -> "Connecting to the daemon before loading sessions…"
+                    },
+                )
+            }
+        }
+        items(rtcState.recentSessions, key = { "${it.session.sessionKey}:${it.session.sessionId}" }) { row ->
+            val session = row.session
+            PeekRow(
+                title = session.displayLabel,
+                onClick = { onSelectSession(session) },
+                star = row.favorite,
+                meta = listOfNotNull(
+                    session.agent.ifEmpty { "unknown" },
+                    session.channel,
+                    session.lastActivity?.let { formatRelativeActivity(it) },
+                ),
+                text = formatSessionPreview(session),
+            )
+        }
+        item {
+            // The web switches hosts by opening another link; here it is always within reach, connected or not.
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                if (rtcState.status == RtcStatus.OPEN) {
+                    QuietLink(
+                        label = if (waiting) "Refreshing…" else "Refresh",
+                        onClick = if (waiting) null else ({ requestSessions(RefreshPhase.REFRESHING) }),
                     )
                 }
+                QuietLink("Switch host", onSwitchHost)
             }
         }
     }
@@ -354,8 +214,6 @@ private fun NewSessionPanel(
     loadingDestinations: Boolean,
     onClose: () -> Unit,
     onCreated: (RecentSession) -> Unit,
-    compact: Boolean,
-    modifier: Modifier = Modifier,
 ) {
     var providerId by remember { mutableStateOf<String?>(null) }
     var destinationQuery by remember { mutableStateOf("") }
@@ -417,256 +275,114 @@ private fun NewSessionPanel(
         }
     }
 
-    Column(
-        modifier = modifier
-            .fillMaxWidth()
-            .border(1.dp, Hifi.ai.a(0x44), RoundedCornerShape(16.dp))
-            .background(Color.White.copy(alpha = 0.045f), RoundedCornerShape(16.dp))
-            .padding(if (compact) 10.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                text = activeProvider?.let { "NEW SESSION · ${it.label.uppercase()}" } ?: "NEW SESSION · CHOOSE CHAT",
-                fontFamily = Hifi.mono,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 1.2.sp,
-                color = Hifi.ink2,
-                modifier = Modifier.weight(1f),
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                if (activeProvider != null) {
-                    SmallDashboardAction("BACK", enabled = !creating) {
-                        providerId = null
-                        destinationQuery = ""
-                    }
-                }
-                SmallDashboardAction("CANCEL", enabled = !creating, onClick = onClose)
-            }
+    val back = {
+        if (activeProvider == null) {
+            onClose()
+        } else {
+            providerId = null
+            destinationQuery = ""
         }
+    }
+    BackHandler(enabled = !creating) { back() }
 
-        createError?.let { Notice(it, error = true) }
-        if (creating) {
-            DashboardDashedText("Creating session…")
-            return@Column
-        }
+    PeekScreen(
+        title = activeProvider?.label ?: "New session",
+        modifier = Modifier.imePadding(),
+        status = if (creating) "Creating session…" else null,
+        tone = if (createError != null) PeekTone.BAD else if (creating) PeekTone.BUSY else PeekTone.OK,
+        onBack = if (creating) null else back,
+    ) {
+        createError?.let { item { PeekNotice(it, error = true) } }
+        if (creating) return@PeekScreen
 
         if (activeProvider == null) {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                items(providers, key = { it.id }) { provider ->
-                    NewSessionProviderRow(provider = provider, compact = compact) {
+            items(providers, key = { it.id }) { provider ->
+                PeekRow(
+                    title = provider.label,
+                    onClick = {
                         if (provider.kind == "local") {
                             startCreate(provider)
                         } else {
                             providerId = provider.id
                             destinationQuery = ""
                         }
-                    }
-                }
-                if (loadingDestinations) {
-                    item(key = "loading-destinations") {
-                        DashboardDashedText("Loading chat destinations in the background…")
-                    }
-                }
+                    },
+                    text = if (provider.kind == "local") {
+                        "Voice only. Replies stay in the app."
+                    } else {
+                        "${provider.destinations.size} channel${if (provider.destinations.size == 1) "" else "s"}"
+                    },
+                )
             }
-        } else {
-            NewSessionSearchField(
+            if (loadingDestinations) item { PeekEmpty("Loading chat destinations in the background…") }
+            return@PeekScreen
+        }
+
+        item(key = "search") {
+            PixelTextField(
                 value = destinationQuery,
                 onValueChange = { destinationQuery = it },
-                placeholder = "Search ${activeProvider.label} channels…",
-                compact = compact,
+                placeholder = "Search",
+                label = "Search destinations",
+                imeAction = ImeAction.Search,
             )
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                newSessionDestinationsEmptyCopy(
-                    totalDestinationCount = activeProvider.destinations.size,
-                    filteredDestinationCount = filteredDestinationCount,
-                )?.let { copy ->
-                    item(key = "empty-copy") { DashboardDashedText(copy) }
+        }
+        newSessionDestinationsEmptyCopy(
+            totalDestinationCount = activeProvider.destinations.size,
+            filteredDestinationCount = filteredDestinationCount,
+        )?.let { copy -> item(key = "empty-copy") { PeekEmpty(copy) } }
+        for (group in filteredDestinationGroups) {
+            group.group?.let { name ->
+                item(key = "group:$name") {
+                    Text(
+                        name,
+                        fontFamily = Hifi.mono,
+                        fontSize = 17.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Hifi.ink2,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
                 }
-                for (group in filteredDestinationGroups) {
-                    group.group?.let { groupName ->
-                        item(key = "group:${groupName}") { NewSessionDestinationGroupHeader(groupName) }
-                    }
-                    items(
-                        group.destinations,
-                        key = { destination ->
-                            "${destination.id}:${destination.target}:${destination.accountId.orEmpty()}"
-                        },
-                    ) { destination ->
-                        NewSessionDestinationRow(destination = destination, compact = compact) {
-                            startCreate(activeProvider, destination)
-                        }
-                    }
-                }
+            }
+            items(group.destinations, key = { "${it.id}:${it.target}:${it.accountId.orEmpty()}" }) { destination ->
+                PeekRow(title = destination.label, onClick = { startCreate(activeProvider, destination) })
             }
         }
     }
 }
 
 @Composable
-private fun NewSessionSearchField(
+internal fun PixelTextField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    compact: Boolean,
+    label: String,
+    imeAction: ImeAction,
+    onSubmit: () -> Unit = {},
 ) {
+    val style = TextStyle(fontFamily = Hifi.mono, fontSize = 19.sp, color = Color(0xFF261642))
     Box(
         modifier = Modifier
             .fillMaxWidth()
-            .border(1.dp, Hifi.stroke, RoundedCornerShape(12.dp))
-            .background(Color.White.copy(alpha = 0.05f), RoundedCornerShape(12.dp))
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .background(Color.White)
+            .border(3.dp, Hifi.strokeStrong, RectangleShape)
+            .padding(horizontal = 14.dp, vertical = 15.dp),
     ) {
-        if (value.isEmpty()) {
-            Text(
-                placeholder,
-                fontFamily = Hifi.sans,
-                fontSize = if (compact) 13.sp else 14.sp,
-                color = Hifi.ink4,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
+        if (value.isEmpty()) Text(placeholder, style = style.copy(color = Color(0xFF75688F)), maxLines = 1)
         BasicTextField(
             value = value,
             onValueChange = { onValueChange(it.replace("\n", "")) },
             singleLine = true,
-            textStyle = TextStyle(
-                fontFamily = Hifi.sans,
-                fontSize = if (compact) 13.sp else 14.sp,
-                color = Hifi.ink,
-            ),
-            cursorBrush = SolidColor(Hifi.ai),
+            textStyle = style,
+            cursorBrush = SolidColor(Color(0xFF261642)),
             keyboardOptions = KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
-                imeAction = ImeAction.Search,
+                imeAction = imeAction,
             ),
-            modifier = Modifier
-                .fillMaxWidth()
-                .semantics { contentDescription = "Search destinations" },
+            keyboardActions = KeyboardActions(onGo = { onSubmit() }),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label },
         )
-    }
-}
-
-@Composable
-private fun NewSessionDestinationGroupHeader(group: String) {
-    Text(
-        group.uppercase(),
-        fontFamily = Hifi.mono,
-        fontSize = 9.sp,
-        fontWeight = FontWeight.Bold,
-        letterSpacing = 1.2.sp,
-        color = Hifi.ink3,
-        maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
-    )
-}
-
-@Composable
-private fun SmallDashboardAction(label: String, enabled: Boolean, onClick: () -> Unit) {
-    Box(
-        modifier = Modifier
-            .border(1.dp, Hifi.stroke, RoundedCornerShape(10.dp))
-            .let { if (enabled) it.clickable { onClick() } else it.alpha(0.55f) }
-            .padding(horizontal = 9.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            label,
-            fontFamily = Hifi.mono,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.1.sp,
-            color = if (enabled) Hifi.ink2 else Hifi.ink3,
-        )
-    }
-}
-
-@Composable
-private fun NewSessionProviderRow(
-    provider: NewSessionDestinationProvider,
-    compact: Boolean,
-    onClick: () -> Unit,
-) {
-    val description = if (provider.kind == "local") {
-        "Voice-only OpenClaw session. Replies stay in the app."
-    } else {
-        "${provider.destinations.size} channel${if (provider.destinations.size == 1) "" else "s"}"
-    }
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, Hifi.stroke, RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.045f), RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(if (compact) 10.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(provider.label, fontSize = if (compact) 14.sp else 15.sp, fontWeight = FontWeight.Bold, color = Hifi.ink)
-        Text(description, fontSize = if (compact) 11.sp else 12.sp, lineHeight = 15.sp, color = Hifi.ink3)
-    }
-}
-
-@Composable
-private fun NewSessionDestinationRow(
-    destination: NewSessionDestinationOption,
-    compact: Boolean,
-    onClick: () -> Unit,
-) {
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, Hifi.stroke, RoundedCornerShape(14.dp))
-            .background(Color.White.copy(alpha = 0.045f), RoundedCornerShape(14.dp))
-            .clickable { onClick() }
-            .padding(if (compact) 10.dp else 12.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-    ) {
-        Text(
-            destination.label,
-            fontSize = if (compact) 14.sp else 15.sp,
-            fontWeight = FontWeight.Bold,
-            color = Hifi.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        val meta = listOfNotNull(destination.group, destination.target).joinToString(" · ")
-        Text(meta, fontFamily = Hifi.mono, fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Hifi.ink3)
-    }
-}
-
-@Composable
-private fun DashboardDashedText(message: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                drawRoundRect(
-                    color = Hifi.stroke,
-                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                    style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
-                    ),
-                )
-            }
-            .padding(12.dp),
-    ) {
-        Text(message, color = Hifi.ink3, fontSize = 12.sp, lineHeight = 16.sp, fontFamily = Hifi.sans)
     }
 }
 
@@ -683,177 +399,19 @@ private fun newSessionCreateErrorCopy(code: String?): String = when (code) {
     else -> "Session creation failed: $code"
 }
 
-@Composable
-private fun ConnectionStatusPill(status: RtcStatus, label: String) {
-    val color = when (status) {
-        RtcStatus.OPEN -> Hifi.ai
-        RtcStatus.ERROR, RtcStatus.CLOSED -> Hifi.accents.getValue("red").rec
-        else -> Hifi.think
-    }
-    Row(
-        modifier = Modifier
-            .border(1.dp, color.a(0x55), RoundedCornerShape(999.dp))
-            .background(color.a(0x12), RoundedCornerShape(999.dp))
-            .padding(horizontal = 10.dp, vertical = 7.dp),
-        horizontalArrangement = Arrangement.spacedBy(7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(modifier = Modifier.size(7.dp).background(color, CircleShape))
-        Text(
-            label,
-            fontFamily = Hifi.mono,
-            fontSize = 10.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = 1.1.sp,
-            color = color,
-        )
-    }
-}
-
-@Composable
-private fun SessionButton(
-    row: RecentSessionFavoriteState,
-    compact: Boolean,
-    onSelect: (RecentSession) -> Unit,
-) {
-    val session = row.session
-    val favorite = row.favorite
-    val preview = formatSessionPreview(session)
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, if (favorite) Hifi.ai.a(0x88) else Hifi.stroke, RoundedCornerShape(14.dp))
-            .background(
-                if (favorite) Hifi.ai.a(0x10) else Color.White.copy(alpha = 0.045f),
-                RoundedCornerShape(14.dp),
-            )
-            .clickable { onSelect(session) }
-            .padding(
-                start = if (compact) 12.dp else 14.dp,
-                end = if (compact) 8.dp else 10.dp,
-                top = if (compact) 8.dp else 10.dp,
-                bottom = if (compact) 8.dp else 10.dp,
-            ),
-        verticalArrangement = Arrangement.spacedBy(6.dp),
-    ) {
-        Text(
-            text = session.displayLabel,
-            fontSize = if (compact) 14.sp else 15.sp,
-            fontWeight = FontWeight.Bold,
-            fontFamily = Hifi.sans,
-            color = Hifi.ink,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val metaStyle: @Composable (String) -> Unit = { value ->
-                Text(
-                    value,
-                    fontFamily = Hifi.mono,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 0.5.sp,
-                    color = Hifi.ink3,
-                )
-            }
-            metaStyle(session.agent.ifEmpty { "unknown" })
-            session.channel?.let { metaStyle(it) }
-            session.lastActivity?.let { metaStyle(formatRelativeActivity(it)) }
-            if (row.persistedFavorite) metaStyle("SAVED")
-        }
-        if (preview != null) {
-            Row {
-                Text(
-                    text = preview.label + ":",
-                    fontSize = if (compact) 11.sp else 12.sp,
-                    lineHeight = if (compact) 15.sp else 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    fontFamily = Hifi.sans,
-                    color = if (preview.assistantTone) Hifi.ai else Hifi.ink3,
-                )
-                Text(
-                    text = " " + preview.text,
-                    fontSize = if (compact) 11.sp else 12.sp,
-                    lineHeight = if (compact) 15.sp else 16.sp,
-                    fontFamily = Hifi.sans,
-                    color = Hifi.ink2,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-        }
-    }
-}
-
-private class SessionPreview(val label: String, val text: String, val assistantTone: Boolean)
-
-private fun formatSessionPreview(session: RecentSession): SessionPreview? {
-    val assistantPreview = session.lastAssistantPreview?.trim()
-    if (!assistantPreview.isNullOrEmpty()) return SessionPreview("Agent", assistantPreview, true)
-    val latestPreview = session.lastMessagePreview?.trim()
-    if (latestPreview.isNullOrEmpty()) return null
+private fun formatSessionPreview(session: RecentSession): String? {
+    session.lastAssistantPreview?.trim()?.takeIf { it.isNotEmpty() }?.let { return it }
+    val latest = session.lastMessagePreview?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val role = session.lastMessageRole?.trim()?.lowercase()
-    val label = if (role != null && role != "assistant" && role.isNotEmpty()) "Latest $role" else "Latest"
-    return SessionPreview(label, latestPreview, false)
+    return if (role.isNullOrEmpty() || role == "assistant") "Latest: $latest" else "Latest $role: $latest"
 }
 
-@Composable
-private fun Notice(message: String, error: Boolean) {
-    val color = if (error) Hifi.accents.getValue("red").rec else Hifi.think
-    Text(
-        text = message,
-        fontSize = 11.sp,
-        fontWeight = FontWeight.Bold,
-        lineHeight = 15.sp,
-        color = color,
-        fontFamily = Hifi.sans,
-        modifier = Modifier
-            .fillMaxWidth()
-            .border(1.dp, color.a(0x55), RoundedCornerShape(10.dp))
-            .background(color.a(0x12), RoundedCornerShape(10.dp))
-            .padding(horizontal = 9.dp, vertical = 7.dp),
-    )
-}
-
-@Composable
-private fun DashboardEmptyState(loading: Boolean, connected: Boolean, unsupported: Boolean) {
-    val message = when {
-        unsupported -> "Session discovery is unavailable for this daemon."
-        loading -> "Loading recent sessions…"
-        connected -> "No recent sessions yet. Start or resume an OpenClaw conversation, then refresh."
-        else -> "Connecting to the daemon before loading sessions…"
-    }
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .drawBehind {
-                drawRoundRect(
-                    color = Hifi.stroke,
-                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
-                    style = Stroke(
-                        width = 1.dp.toPx(),
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f)),
-                    ),
-                )
-            }
-            .padding(16.dp),
-    ) {
-        Text(
-            text = message,
-            color = Hifi.ink3,
-            fontSize = 13.sp,
-            lineHeight = 18.sp,
-            fontFamily = Hifi.sans,
-        )
-    }
-}
-
-private fun formatConnectionLabel(status: RtcStatus, detail: String?): String = when (status) {
-    RtcStatus.OPEN -> "CONNECTED"
-    RtcStatus.CONNECTING -> "CONNECTING"
-    RtcStatus.ERROR -> "ERROR"
-    RtcStatus.CLOSED -> if (detail != null) "CLOSED" else "DISCONNECTED"
-    else -> "WAITING"
+private fun formatConnectionLabel(status: RtcStatus): String = when (status) {
+    RtcStatus.OPEN -> "Connected"
+    RtcStatus.CONNECTING -> "Connecting…"
+    RtcStatus.ERROR -> "Can’t connect"
+    RtcStatus.CLOSED -> "Disconnected"
+    else -> "Waiting…"
 }
 
 private fun formatDaemonRendezvousDetail(detail: String?): String? {
@@ -862,18 +420,6 @@ private fun formatDaemonRendezvousDetail(detail: String?): String? {
         return "Daemon protocol/capability mismatch. Update the installed daemon."
     }
     return "Daemon rendezvous error: $detail"
-}
-
-private fun formatUpdatedAt(generatedAt: String?, now: Long = System.currentTimeMillis()): String? {
-    if (generatedAt.isNullOrEmpty()) return null
-    val updatedAt = app.clawkietalkie.storage.parseIsoTimestamp(generatedAt)?.time ?: return null
-    val elapsedMinutes = ((now - updatedAt).coerceAtLeast(0)) / 60_000
-    if (elapsedMinutes < 1) return "updated just now"
-    if (elapsedMinutes < 60) return "updated ${elapsedMinutes}m ago"
-    val elapsedHours = elapsedMinutes / 60
-    if (elapsedHours < 24) return "updated ${elapsedHours}h ago"
-    val formatter = SimpleDateFormat("MMM d", Locale.getDefault())
-    return "updated " + formatter.format(Date(updatedAt))
 }
 
 fun formatRelativeActivity(value: String, now: Long = System.currentTimeMillis()): String {

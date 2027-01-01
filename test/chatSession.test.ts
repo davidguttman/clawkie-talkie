@@ -40,6 +40,16 @@ function jsonAgentStdout(text: string, mediaUrls: string[] = []): string {
 }
 
 
+// The daemon posts the transcript and runs the agent at the same time, so either can ask first.
+function answerByCommand(agentStdout: string) {
+  execMock.mockImplementation((cmd: unknown) =>
+    Promise.resolve({
+      stdout: String(cmd).includes('openclaw "message" "send"') ? 'transcript posted\n' : agentStdout,
+      stderr: '',
+    }),
+  );
+}
+
 const OPENCLAW_ENV_KEYS = ['OPENCLAW_HOME', 'OPENCLAW_STATE_DIR', 'OPENCLAW_CONFIG_PATH', 'HOME', 'USERPROFILE'] as const;
 const ORIGINAL_OPENCLAW_ENV = Object.fromEntries(OPENCLAW_ENV_KEYS.map((key) => [key, process.env[key]]));
 
@@ -262,9 +272,7 @@ describe('runChat OpenClaw CLI integration', () => {
     await withOpenClawSessionStore('main', {
       'agent:main:discord:channel-1:thread-2': { sessionId: '019e0000-0000-7000-8000-000000000005' },
     }, async () => {
-      execMock
-        .mockResolvedValueOnce({ stdout: 'transcript posted\n', stderr: '' })
-        .mockResolvedValueOnce({ stdout: jsonAgentStdout('reply'), stderr: '' });
+      answerByCommand(jsonAgentStdout('reply'));
 
       await runChat('from session route', {
         sessionId: 'agent:main:discord:channel-1:thread-2',
@@ -1272,9 +1280,7 @@ describe('runChat OpenClaw CLI integration', () => {
     await withOpenClawSessionStore('main', {
       'agent:main:discord:channel:thread-1': { sessionId: '019e0000-0000-7000-8000-000000000001' },
     }, async () => {
-      execMock
-        .mockResolvedValueOnce({ stdout: 'transcript posted\n', stderr: '' })
-        .mockResolvedValueOnce({ stdout: jsonAgentStdout('reply'), stderr: '' });
+      answerByCommand(jsonAgentStdout('reply'));
 
       await runChat('hello', {
         sessionId: 'agent:main:discord:channel:thread-1',
@@ -1514,9 +1520,7 @@ describe('runChat with explicit delivery target', () => {
   });
 
   it('does not mirror the assistant reply through message send because agent delivery handles it', async () => {
-    execMock
-      .mockResolvedValueOnce({ stdout: 'transcript posted\n', stderr: '' })
-      .mockResolvedValueOnce({ stdout: jsonAgentStdout('hello back'), stderr: '' });
+    answerByCommand(jsonAgentStdout('hello back'));
 
     const result = await runChat('hi', {
       sessionId: 'session-1',

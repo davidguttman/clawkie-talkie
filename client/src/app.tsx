@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
 import { HIFI } from './tokens';
-import { HiFiPhone } from './components/Phone';
+import { SCENE_SKY } from './components/NightDriveScene';
 import { DrivingScreen } from './screens/Driving';
 import { DashboardScreen } from './screens/Dashboard';
 import { HistoryScreen } from './screens/History';
@@ -347,7 +347,7 @@ export function App() {
           }}
         >
           <DrivingScreen
-            accent="amber"
+            accent="magenta"
             fontMode="mono"
             onReplay={
               currentSessionId
@@ -373,7 +373,6 @@ export function App() {
           onSelectSession={selectRecentSession}
           onHistory={openHistory}
           onSettings={openSettings}
-          compact={compact}
         />
       )}
       {screen === 'transcript' && (
@@ -381,7 +380,6 @@ export function App() {
           <TranscriptScreen
             sessionId={currentSessionId}
             onBack={() => go('driving')}
-            compact={compact}
             settings={settings}
           />
         ) : (
@@ -428,7 +426,6 @@ export function App() {
             setOpenSession(sessionId);
             go('transcript');
           }}
-          compact={compact}
         />
       )}
       {settingsOpen && (
@@ -437,7 +434,6 @@ export function App() {
           settings={settings}
           setSettings={setSettingsState}
           hostPeerId={activeHostPeerId}
-          compact={compact}
         />
       )}
     </div>
@@ -449,8 +445,8 @@ export function App() {
       rendezvous={activeHandoff ? handoffToRendezvous(activeHandoff) : null}
       voiceSettings={rtcVoiceSettings}
     >
-      <RtcDisconnectGate isNarrow={isNarrow}>
-        <ResponsiveRuntime isNarrow={isNarrow}>{appContent}</ResponsiveRuntime>
+      <RtcDisconnectGate>
+        <ResponsiveRuntime>{appContent}</ResponsiveRuntime>
       </RtcDisconnectGate>
     </RtcProvider>
   );
@@ -459,11 +455,9 @@ export function App() {
 function HistoryOverlay({
   onClose,
   onOpenSession,
-  compact,
 }: {
   onClose: () => void;
   onOpenSession: (sessionId: string) => void;
-  compact: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
 
@@ -517,7 +511,7 @@ function HistoryOverlay({
           pointerEvents: 'auto',
         }}
       >
-        <HistoryScreen onBack={onClose} onOpenSession={onOpenSession} compact={compact} />
+        <HistoryScreen onBack={onClose} onOpenSession={onOpenSession} />
       </div>
     </div>
   );
@@ -528,13 +522,11 @@ function SettingsOverlay({
   settings,
   setSettings,
   hostPeerId,
-  compact,
 }: {
   setSettingsOpen: (open: boolean) => void;
   settings: Settings;
   setSettings: Dispatch<SetStateAction<Settings>>;
   hostPeerId?: string | null;
-  compact: boolean;
 }) {
   const dialogRef = useRef<HTMLDivElement>(null);
   const { ttsCatalog, requestTtsCatalog, sttCatalog, requestSttCatalog } = useRtc();
@@ -598,7 +590,6 @@ function SettingsOverlay({
           onRefreshTtsCatalog={requestTtsCatalog}
           sttCatalog={sttCatalog}
           onRefreshSttCatalog={requestSttCatalog}
-          compact={compact}
         />
       </div>
     </div>
@@ -606,10 +597,8 @@ function SettingsOverlay({
 }
 
 function RtcDisconnectGate({
-  isNarrow,
   children,
 }: {
-  isNarrow: boolean;
   children: ReactNode;
 }) {
   const rtc = useRtc();
@@ -628,72 +617,27 @@ function RtcDisconnectGate({
     />
   );
 
-  return <ResponsiveRuntime isNarrow={isNarrow}>{replaced}</ResponsiveRuntime>;
+  return <ResponsiveRuntime>{replaced}</ResponsiveRuntime>;
 }
 
-function ResponsiveRuntime({
-  isNarrow,
-  children,
-}: {
-  isNarrow: boolean;
-  children: ReactNode;
-}) {
-  if (isNarrow) {
-    return <RuntimeShell>{children}</RuntimeShell>;
-  }
-
-  return (
-    <DesktopPhoneShell>
-      <HiFiPhone>{children}</HiFiPhone>
-    </DesktopPhoneShell>
-  );
-}
-
-function DesktopPhoneShell({ children }: { children: ReactNode }) {
-  return (
-    <div
-      style={{
-        minHeight: '100dvh',
-        width: '100%',
-        background: HIFI.bg,
-        color: HIFI.ink,
-        fontFamily: HIFI.fonts.sans,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        overflow: 'auto',
-        padding: 24,
-        boxSizing: 'border-box',
-      }}
-    >
-      {children}
-    </div>
-  );
-}
-
-function RuntimeShell({ children }: { children: ReactNode }) {
+/** Every screen is a scene that fills the window edge to edge, at every size. */
+function ResponsiveRuntime({ children }: { children: ReactNode }) {
   return (
     <div
       className="runtime-scroll"
       style={{
-        minHeight: '100dvh',
         height: '100dvh',
         width: '100%',
-        maxWidth: '100vw',
-        background: HIFI.bg,
+        // Behind the notch a scene is sky, behind the home indicator it is dashboard.
+        background: `linear-gradient(${SCENE_SKY} 50%, ${HIFI.surface} 50%)`,
         color: HIFI.ink,
         fontFamily: HIFI.fonts.sans,
-        display: 'flex',
-        flexDirection: 'column',
-        overflowX: 'hidden',
+        overflow: 'hidden',
         boxSizing: 'border-box',
-        // Fixed 14px horizontal gutter so we don't depend on asymmetric
-        // `env(safe-area-inset-left/right)` behavior across browsers. Vertical
-        // still honors notch/home indicator.
         paddingTop: 'env(safe-area-inset-top, 0)',
         paddingBottom: 'env(safe-area-inset-bottom, 0)',
-        paddingLeft: 'calc(14px + env(safe-area-inset-left, 0px))',
-        paddingRight: 'calc(14px + env(safe-area-inset-right, 0px))',
+        paddingLeft: 'env(safe-area-inset-left, 0px)',
+        paddingRight: 'env(safe-area-inset-right, 0px)',
       }}
     >
       {children}

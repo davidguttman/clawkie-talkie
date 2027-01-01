@@ -1,12 +1,5 @@
 package app.clawkietalkie.ui
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -15,12 +8,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import app.clawkietalkie.protocol.SttCatalog
 import app.clawkietalkie.protocol.SttSelection
 import app.clawkietalkie.protocol.TtsCatalog
@@ -47,7 +34,6 @@ fun SettingsScreen(
     onRefreshTtsCatalog: () -> Unit,
     sttCatalog: SttCatalog?,
     onRefreshSttCatalog: () -> Unit,
-    compact: Boolean,
     onChangeHost: (() -> Unit)? = null,
 ) {
     LaunchedEffect(ttsCatalog == null) {
@@ -141,12 +127,12 @@ fun SettingsScreen(
     } else settings.stt
     val sttStatusText = sttCatalogStatusText(sttCatalog, currentSttProvider, isDefaultSttSelection(settings.stt))
 
-    Column(modifier = Modifier.fillMaxSize().background(Hifi.bg)) {
-        ScreenHeader(title = "Settings", onBack = onBack)
-        ScrollBody(pad = if (compact) 2.dp else 22.dp) {
+    PeekScreen(title = "Settings", onBack = onBack) {
+        item {
             AudioDeviceSettings()
-
-            SettingsSection(title = "TRANSCRIPTION") {
+        }
+        item {
+            SettingsSection(title = "Transcription") {
                 SelectRow(
                     label = "Provider",
                     value = sttProviderValue,
@@ -191,8 +177,9 @@ fun SettingsScreen(
                 }
                 StatusRow(text = sttStatusText, onRefresh = onRefreshSttCatalog)
             }
-
-            SettingsSection(title = "VOICE") {
+        }
+        item {
+            SettingsSection(title = "Voice") {
                 SelectRow(
                     label = "Provider",
                     value = ttsProviderValue,
@@ -279,8 +266,9 @@ fun SettingsScreen(
                 }
                 StatusRow(text = statusText, onRefresh = onRefreshTtsCatalog)
             }
-
-            SettingsSection(title = "EXPORT") {
+        }
+        item {
+            SettingsSection(title = "Export") {
                 SegmentedRow(
                     label = "Format",
                     value = settings.format.id,
@@ -297,7 +285,6 @@ fun SettingsScreen(
                         SelectOption("txt", "Text"),
                         SelectOption("json", "JSON"),
                     ),
-                    compact = compact,
                 )
                 ToggleRow(
                     label = "Include timestamps",
@@ -305,22 +292,22 @@ fun SettingsScreen(
                     setValue = { setSettings(settings.copy(timestamps = it)) },
                 )
             }
-
-            SettingsSection(title = "MUSIC") {
+        }
+        item {
+            SettingsSection(title = "Hold music") {
                 ToggleRow(
-                    label = "Hold music",
-                    sub = "Play hold music while waiting for a response",
+                    label = "Play while thinking",
                     value = !musicSettings.muted,
                     setValue = { enabled -> updateMusicSettings(musicSettings.copy(muted = !enabled)) },
                 )
                 ToggleRow(
                     label = "Audio effects",
-                    sub = "Add hiss, crackle, and distortion for that true “on hold” feel",
+                    sub = "Hiss and crackle, like a real phone on hold",
                     value = musicSettings.effects,
                     setValue = { effects -> updateMusicSettings(musicSettings.copy(effects = effects)) },
                 )
                 SegmentedRow(
-                    label = "Hold music level",
+                    label = "Volume",
                     value = musicSettings.volumeLevel.id,
                     setValue = { id ->
                         val level = when (id) {
@@ -335,11 +322,9 @@ fun SettingsScreen(
                         SelectOption("medium", "Medium"),
                         SelectOption("high", "High"),
                     ),
-                    compact = compact,
                 )
                 ButtonRow(
-                    label = "Hold music test",
-                    sub = "Preview the current hold music settings",
+                    label = "Preview",
                     buttonLabel = if (musicPreviewPlaying) "Stop" else "Start",
                     onClick = ::toggleMusicPreview,
                     disabled = enabledMusicTrackCount == 0,
@@ -361,11 +346,12 @@ fun SettingsScreen(
                     StatusRow(text = "No hold music tracks available")
                 }
             }
-
-            SettingsSection(title = "TECHNICAL") {
+        }
+        item {
+            SettingsSection(title = "Technical") {
                 val hostValue = hostPeerId?.trim().takeUnless { it.isNullOrEmpty() } ?: "Unavailable"
                 if (onChangeHost != null) {
-                    TechnicalActionRow(
+                    TechnicalRow(
                         label = "Host ID",
                         value = hostValue,
                         actionLabel = "Change",
@@ -375,41 +361,6 @@ fun SettingsScreen(
                     TechnicalRow(label = "Host ID", value = hostValue)
                 }
             }
-        }
-
-        // Footer bar
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawLine(
-                        color = Hifi.stroke,
-                        start = androidx.compose.ui.geometry.Offset(0f, 0f),
-                        end = androidx.compose.ui.geometry.Offset(size.width, 0f),
-                        strokeWidth = 1.dp.toPx(),
-                    )
-                }
-                .background(Hifi.surface)
-                .padding(horizontal = 4.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "CLAWKIE-TALKIE",
-                fontFamily = Hifi.mono,
-                fontSize = 10.sp,
-                letterSpacing = 1.2.sp,
-                color = Hifi.ink2,
-                fontWeight = FontWeight.SemiBold,
-            )
-            Text(
-                "PHASE 0",
-                fontFamily = Hifi.mono,
-                fontSize = 10.sp,
-                letterSpacing = 1.2.sp,
-                color = Hifi.ink3,
-                fontWeight = FontWeight.SemiBold,
-            )
         }
     }
 }

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { HIFI, type AccentKey } from '../tokens';
-import { ButtonAura, LiveWave } from '../components/Phone';
+import { NightDriveScene, PixelGlyph, useSceneLayout, type SceneLayout } from '../components/NightDriveScene';
 import { useDrivingLoop, type DrivingState } from '../voice/drivingLoop';
 import {
   getRemoteTtsAudioDebugSnapshot,
@@ -32,8 +32,16 @@ export interface DrivingManualReplay {
   onSilence: () => void;
 }
 
+const HEADER_HEIGHT = 58;
+/** The talk key is the biggest thing on the dashboard: about a fifth of the screen. */
+const talkKeyHeight = (screen: number) => Math.round(Math.min(190, Math.max(112, screen * 0.2)));
+/** The talk key, the small keys under it, and the space around them. */
+const dashboardHeight = (screen: number) => talkKeyHeight(screen) + 102;
+/** Keeps the square keys clear of a phone's rounded screen corners. */
+const CORNER = 20;
+
 export function DrivingScreen({
-  accent = 'amber',
+  accent = 'magenta',
   fontMode = 'mono',
   onReplay,
   canReplay = false,
@@ -61,7 +69,7 @@ export function DrivingScreen({
   threadId?: string;
   favoriteSession?: RecentSession;
 }) {
-  const accentCfg = HIFI.accents[accent] || HIFI.accents.amber;
+  const accentCfg = HIFI.accents[accent] || HIFI.accents.magenta;
   const debugMode = useDebugMode();
   const [holdMusicMuted, setHoldMusicMutedState] = useState(() => getHoldMusicMuted());
   const [holdMusicTrack, setHoldMusicTrack] = useState<string | null>(null);
@@ -135,31 +143,15 @@ export function DrivingScreen({
       : isThink
         ? HIFI.think
         : HIFI.ink3;
-  const stateGlow = isRec
-    ? accentCfg.recGlow
-    : isAI
-      ? HIFI.aiGlow
-      : isThink
-        ? HIFI.thinkGlow
-        : 'transparent';
 
   const baseFont = fontMode === 'sans' ? HIFI.fonts.sans : HIFI.fonts.mono;
   // Compact gutter raised from 2 → 8 so the top-right status pill + gear
   // always sit well inside the viewport on narrow phones, where
   // MobileShell's overflow-x:hidden would otherwise clip them.
-  const sidePad = compact ? 8 : 22;
+  const sidePad = compact ? 12 : 22;
 
-  // Compact uses the shorter "REPLY" label — the full "READING REPLY"
-  // wouldn't fit alongside the CLWK label and gear button on narrow phones.
-  const statePill = isRec
-    ? 'REC'
-    : isAI
-      ? compact
-        ? 'REPLY'
-        : 'READING REPLY'
-      : isThink
-        ? 'THINKING'
-        : 'READY';
+  const stateWord = isRec ? 'Listening' : isAI ? 'Talking' : isThink ? 'Thinking' : 'Tap to talk';
+  const stateHint = isRec ? 'Tap to send' : isAI ? 'Tap to silence' : isThink ? (holdMusicMuted ? 'Tap for music' : 'Tap to mute music') : '';
   const btnLabel = isRec
     ? 'TAP TO STOP'
     : isAI
@@ -195,117 +187,57 @@ export function DrivingScreen({
     sessionLabel: headerLabel,
   });
 
-  const rowGap = compact ? 8 : 10;
   const replayEnabled = !!onReplay && canReplay;
-  const pttButtonSize = compact
-    ? 'clamp(164px, min(52vw, 29dvh), 208px)'
-    : 'clamp(188px, min(42vw, 30dvh), 208px)';
+  const rootRef = useRef<HTMLDivElement>(null);
+  const [pressed, setPressed] = useState(false);
+  const scene = useSceneLayout(rootRef, dashboardHeight);
 
   return (
     <div
+      ref={rootRef}
       style={{
+        position: 'relative',
         height: '100%',
-        display: 'grid',
-        // Caption (1fr) and the voice-control area (1.2fr) split free
-        // space proportionally, so the PTT button gets balanced breathing
-        // room above and below regardless of transcript length. Rows are
-        // fr-based, not content-based, which is why streaming text in the
-        // bounded caption cannot push the button around.
-        gridTemplateRows: debugMode
-          ? `auto minmax(0, 0.9fr) auto minmax(0, 1fr) auto auto`
-          : `auto minmax(0, 1fr) auto minmax(0, 1.2fr) auto`,
-        rowGap,
-        padding: compact ? `8px ${sidePad}px 10px` : `12px ${sidePad}px 14px`,
+        width: '100%',
+        minWidth: 0,
+        overflow: 'hidden',
+        background: HIFI.bg,
         color: HIFI.ink,
         fontFamily: baseFont,
-        minWidth: 0,
-        minHeight: 0,
-        width: '100%',
-        boxSizing: 'border-box',
-        maxWidth: '100%',
-        overflow: 'hidden',
       }}
     >
-      {/* header — status left, active session centered, settings right.
-          The centered label reserves symmetrical side room and ellipsizes on
-          compact phones so the status pill and gear never clip. */}
+      <NightDriveScene
+        layout={scene}
+        state={displayState}
+        color={stateColor}
+        intensities={displayIntensities}
+        muted={holdMusicMuted}
+      />
+
+      {/* header — session name left, settings right */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1fr) auto minmax(0, 1fr)',
+          position: 'absolute',
+          top: 6,
+          left: sidePad,
+          right: sidePad,
+          height: HEADER_HEIGHT - 6,
+          display: 'flex',
           alignItems: 'center',
-          columnGap: compact ? 8 : 10,
-          minWidth: 0,
-          width: '100%',
-          minHeight: 48,
-          position: 'relative',
+          gap: 8,
         }}
       >
         <div
           style={{
-            gridColumn: '1',
-            gridRow: 1,
-            justifySelf: 'start',
-            zIndex: 1,
-            display: 'inline-flex',
-            gap: 5,
-            alignItems: 'center',
-            padding: '3px 9px',
-            borderRadius: 20,
-            border: `1px solid ${stateColor}55`,
-            background: `${stateColor}11`,
-            fontFamily: HIFI.fonts.mono,
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: 1.2,
-            color: stateColor,
-            whiteSpace: 'nowrap',
+            flex: 1,
             minWidth: 0,
-            maxWidth: compact ? 96 : 140,
-            overflow: 'hidden',
-            boxSizing: 'border-box',
-          }}
-        >
-          <span
-            style={{
-              width: 6,
-              height: 6,
-              borderRadius: '50%',
-              background: stateColor,
-              boxShadow: `0 0 8px ${stateColor}`,
-              animation:
-                isRec || isAI || isThink ? 'pulseDot 1.2s ease-in-out infinite' : 'none',
-              flexShrink: 0,
-            }}
-          />
-          <span
-            style={{
-              minWidth: 0,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-            }}
-          >
-            {statePill}
-          </span>
-        </div>
-        <div
-          style={{
-            gridColumn: '1 / -1',
-            gridRow: 1,
-            justifySelf: 'center',
-            zIndex: 0,
             fontFamily: HIFI.fonts.mono,
-            fontSize: 12,
+            fontSize: 17,
             fontWeight: 600,
-            letterSpacing: 1.2,
             color: HIFI.ink2,
-            maxWidth: compact ? 'calc(100% - 196px)' : 'calc(100% - 280px)',
-            minWidth: 0,
             overflow: 'hidden',
             textOverflow: 'ellipsis',
             whiteSpace: 'nowrap',
-            textAlign: 'center',
-            pointerEvents: 'none',
           }}
         >
           {headerLabel}
@@ -314,15 +246,11 @@ export function DrivingScreen({
           <button
             onClick={onSettings}
             style={{
-              gridColumn: '3',
-              gridRow: 1,
-              justifySelf: 'end',
-              zIndex: 1,
               width: 48,
               height: 48,
-              borderRadius: 15,
+              borderRadius: 0,
               background: 'transparent',
-              border: `1px solid ${HIFI.stroke}`,
+              border: 'none',
               color: HIFI.ink2,
               cursor: 'pointer',
               display: 'flex',
@@ -337,32 +265,21 @@ export function DrivingScreen({
             }}
             aria-label="Settings"
           >
-            <span
-              aria-hidden="true"
-              style={{
-                display: 'block',
-                fontFamily: 'Times New Roman, Noto Serif Symbols, serif',
-                fontSize: 32,
-                lineHeight: 1,
-                transform: 'translateY(-1px)',
-              }}
-            >
-              ⚙︎
-            </span>
+            <svg width="33" height="33" viewBox="0 0 11 11" shapeRendering="crispEdges" aria-hidden="true">
+              <path fill="currentColor" fillRule="evenodd" d="M4 0h3v1h1v1h1V1h1v1h-1v1h1v1h1v3h-1v1h-1v1h1v1h-1V9H8v1H7v1H4v-1H3V9H2v1H1V9h1V8H1V7H0V4h1V3h1V2H1V1h1v1h1V1h1zM4 4v3h3V4z" />
+            </svg>
           </button>
         )}
       </div>
 
-      {/* caption — bounded so live text scrolls instead of moving controls.
-          Bottom border frames the transcript and visually separates it
-          from the voice-control area (waveform + PTT button) below. */}
+      {/* caption — fills the sky above Clawkie; long text scrolls inside it */}
       <div
         style={{
-          minWidth: 0,
-          minHeight: 0,
-          overflow: 'hidden',
-          paddingBottom: compact ? 8 : 10,
-          borderBottom: `1px solid ${HIFI.stroke}`,
+          position: 'absolute',
+          top: HEADER_HEIGHT,
+          left: sidePad + 6,
+          right: sidePad + 6,
+          height: wholeLines(Math.max(96, (scene.top - 5) * scene.cell - HEADER_HEIGHT), compact),
         }}
       >
         <Caption
@@ -377,97 +294,68 @@ export function DrivingScreen({
           compact={compact}
         />
       </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'stretch',
-          justifyContent: 'flex-start',
-          minWidth: 0,
-          height: compact ? 50 : 54,
-          overflow: 'hidden',
-        }}
-      >
-        <LiveWave
-          intensities={displayIntensities}
-          color={stateColor}
-          width="100%"
-          height={compact ? 30 : 34}
-        />
-        {showHoldMusicTrack && trackLabel && (
-          <div
-            style={{
-              display: 'grid',
-              placeItems: 'center',
-              height: 20,
-              fontSize: 11,
-              fontWeight: 700,
-              letterSpacing: 1.8,
-              color: stateColor,
-              opacity: 0.8,
-              paddingTop: 4,
-            }}
-          >
-            ♪ {trackLabel} ♪
-          </div>
-        )}
-      </div>
 
-      {/* BIG BUTTON — centered inside a flexible row so the breathing
-          room above (between waveform and button) and below (between
-          button and footer) is balanced by the grid, not hard-coded. */}
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          position: 'relative',
-          minHeight: 0,
-          overflow: 'visible',
-        }}
-      >
-        <PTTButton
-          onTap={triggerPrimaryVoiceAction}
-          onToggleHoldMusicMuted={triggerPrimaryVoiceAction}
-          holdMusicMuted={holdMusicMuted}
-          state={displayState}
-          stateColor={stateColor}
-          stateGlow={stateGlow}
-          label={btnLabel}
-          accentRec={accentCfg.rec}
-          size={pttButtonSize}
-        />
-      </div>
+      <PTTButton
+        onTap={triggerPrimaryVoiceAction}
+        onToggleHoldMusicMuted={triggerPrimaryVoiceAction}
+        onPressedChange={setPressed}
+        holdMusicMuted={holdMusicMuted}
+        state={displayState}
+        label={btnLabel}
+        layout={scene}
+      />
 
       {debugMode && (
+        <div style={{ position: 'absolute', left: sidePad, right: sidePad, top: HEADER_HEIGHT, background: HIFI.bg }}>
         <AudioDebugPanel
           baseFont={baseFont}
           compact={compact}
           state={displayState}
           rtcStatus={rtc.status}
         />
+        </div>
       )}
 
 
-      {/* footer — compact action strip. Settings lives in the header gear
-          button (visible in both compact and desktop). */}
+      {/* dashboard — what a tap does right now, in words you can read at a glance, over three keys */}
       <div
         style={{
-          display: 'grid',
-          gridTemplateColumns: '1fr 1fr 1fr',
-          gap: 8,
-          minWidth: 0,
+          position: 'absolute',
+          left: CORNER,
+          right: CORNER,
+          bottom: 0,
+          height: scene.dashPx - 14,
+          margin: '0 auto',
+          maxWidth: 560,
+          paddingBottom: CORNER,
+          boxSizing: 'border-box',
+          display: 'flex',
+          flexDirection: 'column',
+          justifyContent: 'space-between',
         }}
       >
+        {/* The talk key. The real button is PTTButton, which covers this and Clawkie above it. */}
+        <div
+          className={`talk-key talk-key-${displayState}${pressed || displayState === 'recording' ? ' talk-key-down' : ''}`}
+          style={{ height: scene.dashPx - 102, color: displayState === 'ai' || displayState === 'thinking' ? stateColor : undefined }}
+        >
+          <PixelGlyph
+            name={displayState === 'idle' ? 'mic' : displayState === 'thinking' ? (holdMusicMuted ? 'muted' : 'note') : 'stop'}
+            size={compact ? 56 : 63}
+          />
+          <div>
+            <strong>{stateWord}</strong>
+            {(trackLabel || stateHint) && <span>{trackLabel ? `♪ ${trackLabel}` : stateHint}</span>}
+          </div>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 10 }}>
         <FooterButton
-          icon="↺"
-          label="REPLAY"
+          label="Replay"
           onClick={replayEnabled ? onReplay : undefined}
           compact={compact}
         />
         <FooterButton
-          icon={activeSessionFavorite ? '★' : '☆'}
-          label="FAVORITE"
+          label={activeSessionFavorite ? 'Starred' : 'Star'}
           ariaLabel={
             favoriteSessionTarget
               ? activeSessionFavorite
@@ -480,12 +368,12 @@ export function DrivingScreen({
           compact={compact}
         />
         <FooterButton
-          icon="▦"
-          label="SESSIONS"
+          label="Sessions"
           ariaLabel="Sessions"
           onClick={onSessions}
           compact={compact}
         />
+        </div>
       </div>
     </div>
   );
@@ -816,7 +704,7 @@ function DebugGroup({ title, rows }: { title: string; rows: string[][] }) {
             gap: 6,
             minWidth: 0,
             fontSize: 10,
-            lineHeight: 1.35,
+            lineHeight: 1.28,
             marginBottom: 2,
           }}
         >
@@ -889,8 +777,8 @@ interface CaptionData {
 
 const LIVE_USER_CAPTION_LABEL = 'YOU · LIVE';
 const AI_RESPONSE_CAPTION_LABEL = 'AI · READING ALOUD';
-const DEFAULT_DRIVING_CAPTION_FONT_SIZE = 16;
-const COMPACT_DRIVING_CAPTION_FONT_SIZE = 22;
+const DEFAULT_DRIVING_CAPTION_FONT_SIZE = 32;
+const COMPACT_DRIVING_CAPTION_FONT_SIZE = 28;
 const DEFAULT_DRIVING_CAPTION_METRICS = {
   fontSize: DEFAULT_DRIVING_CAPTION_FONT_SIZE,
   lineHeight: 1.5,
@@ -898,7 +786,7 @@ const DEFAULT_DRIVING_CAPTION_METRICS = {
 };
 const COMPACT_DRIVING_CAPTION_METRICS = {
   fontSize: COMPACT_DRIVING_CAPTION_FONT_SIZE,
-  lineHeight: 1.35,
+  lineHeight: 1.28,
   caretHeight: COMPACT_DRIVING_CAPTION_FONT_SIZE,
 };
 const AI_RESPONSE_AUTOSCROLL_WPM = 175;
@@ -1177,14 +1065,12 @@ function Caption({
           fontSize: captionFontMetrics.fontSize,
           lineHeight: captionFontMetrics.lineHeight,
           color: HIFI.ink,
-          fontWeight: 400,
+          fontWeight: 500,
           fontFamily: baseFont,
           wordBreak: 'break-word',
           flex: '1 1 auto',
           minHeight: 0,
           overflowY: 'auto',
-          paddingRight: 10,
-          borderRight: `1px solid ${HIFI.stroke}`,
         }}
       >
         {caption.text}
@@ -1217,13 +1103,12 @@ function Caption({
           <div
             style={{
               fontFamily: HIFI.fonts.mono,
-              fontSize: 10,
-              letterSpacing: 1,
-              color: '#ef6155',
+              fontSize: 15,
+              color: '#ff7a7a',
               fontWeight: 600,
               minWidth: 0,
               maxWidth: '100%',
-              maxHeight: compact ? 32 : 36,
+              maxHeight: 60,
               overflow: 'hidden',
               overflowWrap: 'anywhere',
               wordBreak: 'break-word',
@@ -1238,14 +1123,13 @@ function Caption({
               onClick={onRetryConnection}
               style={{
                 border: `1px solid ${HIFI.accents.red.rec}66`,
-                borderRadius: 999,
+                borderRadius: 0,
                 background: `${HIFI.accents.red.rec}14`,
                 color: HIFI.accents.red.rec,
                 cursor: 'pointer',
                 fontFamily: HIFI.fonts.mono,
-                fontSize: 10,
-                fontWeight: 800,
-                letterSpacing: 1,
+                fontSize: 15,
+                fontWeight: 700,
                 padding: compact ? '6px 8px' : '7px 10px',
                 flexShrink: 0,
               }}
@@ -1288,38 +1172,35 @@ function errorLabelFor(code: string): string {
   return `VOICE ERROR · ${code}`;
 }
 
+/** Rounds the caption down to whole lines, so the last one is never sliced in half. */
+function wholeLines(height: number, compact: boolean): number {
+  const metrics = compact ? COMPACT_DRIVING_CAPTION_METRICS : DEFAULT_DRIVING_CAPTION_METRICS;
+  const line = metrics.fontSize * metrics.lineHeight;
+  return Math.max(2, Math.floor(height / line)) * line;
+}
+
+/** Covers the talk key and Clawkie above it: a tap on either works, so you never have to aim while driving. */
 function PTTButton({
   onTap,
   onToggleHoldMusicMuted,
+  onPressedChange,
   holdMusicMuted,
   state,
-  stateColor,
-  stateGlow,
   label,
-  accentRec: _accentRec,
-  size,
+  layout,
 }: {
   onTap: () => void;
   onToggleHoldMusicMuted: () => void;
+  onPressedChange: (pressed: boolean) => void;
   holdMusicMuted: boolean;
   state: DrivingState;
-  stateColor: string;
-  stateGlow: string;
   label: string;
-  accentRec: string;
-  size: string;
+  layout: SceneLayout;
 }) {
-  const [pressed, setPressed] = useState(false);
   const clickHandledByPointerRef = useRef(false);
   const disabled = state === 'thinking';
-
-  const isIdle = state === 'idle';
-  const isRec = state === 'recording';
-  const isAI = state === 'ai';
   const isThink = state === 'thinking';
-
-
-  const pressScale = pressed ? 0.94 : isRec ? 1.02 : 1;
+  const press = onPressedChange;
 
   return (
     <button
@@ -1352,64 +1233,37 @@ function PTTButton({
       }}
       onPointerDown={() => {
         if (isThink) {
-          setPressed(true);
+          press(true);
           return;
         }
         if (disabled) return;
         clickHandledByPointerRef.current = true;
         void unlockDaemonTtsAudio();
         playPttPressTone();
-        setPressed(true);
+        press(true);
       }}
-      onPointerUp={() => setPressed(false)}
-      onPointerLeave={() => setPressed(false)}
+      onPointerUp={() => press(false)}
+      onPointerLeave={() => press(false)}
       onPointerCancel={() => {
         clickHandledByPointerRef.current = false;
-        setPressed(false);
+        press(false);
       }}
       style={{
-        position: 'relative',
-        width: size,
-        height: size,
-        aspectRatio: '1 / 1',
-        flexShrink: 0,
-        borderRadius: '50%',
+        position: 'absolute',
+        left: 0,
+        right: 0,
+        top: (layout.top + 6) * layout.cell,
+        // From his claws to the bottom of the talk key, stopping short of the small keys.
+        bottom: CORNER + 58 + 6,
+        zIndex: 1,
+        width: '100%',
+        padding: 0,
+        background: 'transparent',
         border: 'none',
-        cursor: disabled && !isThink ? 'default' : 'pointer',
-        background: isIdle
-          ? `radial-gradient(circle at 30% 28%, ${pressed ? '#2a2a2e' : '#1a1a1d'} 0%, #0a0a0b 100%)`
-          : `radial-gradient(circle at 30% 28%, ${stateColor} 0%, ${stateColor}88 100%)`,
-        boxShadow: isIdle
-          ? `0 0 0 1px ${HIFI.strokeStrong}, inset 0 1px 0 rgba(255,255,255,0.06), 0 ${pressed ? 8 : 18}px ${pressed ? 20 : 40}px rgba(0,0,0,0.6)`
-          : `0 0 0 1px ${stateColor}66, 0 0 ${pressed ? 60 : 44}px ${stateGlow}, inset 0 1px 0 rgba(255,255,255,0.15)`,
-        color: isIdle ? HIFI.ink : '#000',
-        fontFamily: HIFI.fonts.mono,
-        transform: `scale(${pressScale})`,
-        transition: pressed
-          ? 'transform 60ms cubic-bezier(0.4,0,1,1), box-shadow 60ms'
-          : 'transform 240ms cubic-bezier(0.2,1.4,0.4,1), box-shadow 240ms, background 300ms',
-        outline: 'none',
+        cursor: 'pointer',
         WebkitTapHighlightColor: 'transparent',
       }}
-    >
-      <ButtonAura active={isRec || isAI} color={stateColor} />
-      <div style={{ position: 'relative', zIndex: 2, textAlign: 'center' }}>
-        <div style={{ fontSize: 48, lineHeight: 1, fontWeight: 500 }}>
-          {isRec ? '■' : isAI ? '◉' : isThink ? (holdMusicMuted ? '⊘' : '◐') : '●'}
-        </div>
-        <div
-          style={{
-            fontSize: 11,
-            fontWeight: 700,
-            letterSpacing: 1.8,
-            marginTop: 12,
-          }}
-        >
-          {isThink ? (holdMusicMuted ? 'TAP FOR MUSIC' : 'TAP TO MUTE') : label}
-        </div>
-
-      </div>
-    </button>
+    />
   );
 }
 
@@ -1421,7 +1275,7 @@ function FooterButton({
   onClick,
   compact,
 }: {
-  icon: string;
+  icon?: string;
   label: string;
   ariaLabel?: string;
   ariaPressed?: boolean;
@@ -1437,32 +1291,24 @@ function FooterButton({
       aria-label={ariaLabel ?? label}
       aria-pressed={ariaPressed}
       style={{
-        height: compact ? 50 : 60,
+        height: 58,
         width: '100%',
-        maxWidth: '100%',
         minWidth: 0,
         boxSizing: 'border-box',
-        borderRadius: 14,
-        border: `1px solid ${selected ? `${HIFI.ai}aa` : HIFI.stroke}`,
-        background: selected ? `${HIFI.ai}18` : HIFI.surface,
-        color: disabled ? HIFI.ink4 : selected ? HIFI.ai : HIFI.ink,
-        boxShadow: selected ? `0 0 18px ${HIFI.ai}22` : undefined,
+        padding: '0 4px 6px',
+        border: `3px solid ${HIFI.bg}`,
+        borderRadius: 0,
+        background: selected ? HIFI.think : HIFI.surface2,
+        color: disabled ? HIFI.ink4 : selected ? HIFI.surface : HIFI.ink,
+        boxShadow: `inset 0 3px 0 ${selected ? '#ffffff' : '#4b2f7d'}, inset 0 -6px 0 ${selected ? '#b3a93a' : '#150a26'}`,
         cursor: disabled ? 'default' : 'pointer',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: compact ? 6 : 12,
         fontFamily: HIFI.fonts.mono,
-        fontSize: compact ? 9 : 11,
+        fontSize: compact ? 15 : 17,
         fontWeight: 700,
-        letterSpacing: compact ? 1 : 1.4,
-        transition: 'background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s',
-        appearance: 'none',
-        WebkitAppearance: 'none',
-        opacity: disabled ? 0.55 : 1,
+        whiteSpace: 'nowrap',
       }}
     >
-      <span style={{ fontSize: compact ? 15 : 18, fontFamily: HIFI.fonts.sans }}>{icon}</span>
+      {icon ? <span aria-hidden="true">{icon} </span> : null}
       {label}
     </button>
   );

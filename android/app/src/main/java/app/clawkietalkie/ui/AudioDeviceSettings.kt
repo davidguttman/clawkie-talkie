@@ -47,7 +47,7 @@ internal fun AudioDeviceSettings() {
     val state by AudioRoutes.state.collectAsStateWithLifecycle()
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { AudioRoutes.refresh() }
 
-    SettingsSection(title = "AUDIO DEVICES") {
+    SettingsSection(title = "Audio devices") {
         PriorityEditor(
             title = "Microphone priority",
             order = state.microphones,
@@ -61,7 +61,7 @@ internal fun AudioDeviceSettings() {
             if (state.microphones.any { it.bluetooth }) {
                 Text(
                     "A Bluetooth microphone may also switch playback to the headset.",
-                    fontFamily = Hifi.sans, fontSize = 12.sp, color = Hifi.ink2,
+                    fontFamily = Hifi.sans, fontSize = 15.sp, color = Hifi.ink2,
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                 )
             }
@@ -103,13 +103,13 @@ private fun PriorityEditor(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
-            Text(title, fontSize = 13.sp, color = Hifi.ink, fontFamily = Hifi.sans)
+            Text(title, fontSize = 18.sp, color = Hifi.ink, fontFamily = Hifi.sans)
             if (!expanded) {
                 Text(
                     order.joinToString(" → ") { choice ->
                         if (status(choice) == null) name(choice) else "${name(choice)} (unavailable)"
                     }.ifEmpty { AUTOMATIC },
-                    fontSize = 12.sp, color = Hifi.ink2, fontFamily = Hifi.sans,
+                    fontSize = 15.sp, color = Hifi.ink2, fontFamily = Hifi.sans,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -133,9 +133,9 @@ private fun PriorityEditor(
             ) {
                 Rank(index)
                 Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                    Text(label, fontSize = 13.sp, color = Hifi.ink, fontFamily = Hifi.sans)
+                    Text(label, fontSize = 18.sp, color = Hifi.ink, fontFamily = Hifi.sans)
                     status(choice)?.let {
-                        Text(it, fontSize = 12.sp, color = Hifi.ink3, fontFamily = Hifi.sans)
+                        Text(it, fontSize = 15.sp, color = Hifi.ink3, fontFamily = Hifi.sans)
                     }
                 }
                 if (order.size > 1) {
@@ -152,7 +152,7 @@ private fun PriorityEditor(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Rank(order.size)
-        Text(AUTOMATIC, fontSize = 13.sp, color = Hifi.ink2, fontFamily = Hifi.sans)
+        Text(AUTOMATIC, fontSize = 18.sp, color = Hifi.ink2, fontFamily = Hifi.sans)
     }
     available.filter { option -> order.none { it.key == option.key } }.forEach { option ->
         DeviceAction("Add ${option.label}") { save(order + option) }
@@ -164,8 +164,8 @@ private fun PriorityEditor(
 private fun Rank(index: Int) {
     Text(
         "${index + 1}.",
-        modifier = Modifier.widthIn(min = 26.dp),
-        fontSize = 12.sp, color = Hifi.ink2, fontFamily = Hifi.mono,
+        modifier = Modifier.widthIn(min = 32.dp),
+        fontSize = 15.sp, color = Hifi.ink2, fontFamily = Hifi.mono,
     )
 }
 
@@ -173,7 +173,7 @@ private fun Rank(index: Int) {
 private fun PriorityButton(glyph: String, label: String, enabled: Boolean = true, onClick: () -> Unit) {
     IconButton(onClick = onClick, enabled = enabled, modifier = Modifier.size(48.dp)) {
         Text(
-            glyph, fontSize = 20.sp, color = if (enabled) Hifi.ink else Hifi.ink4,
+            glyph, fontSize = 24.sp, color = if (enabled) Hifi.ink else Hifi.ink4,
             modifier = Modifier.clearAndSetSemantics { contentDescription = label },
         )
     }
@@ -187,7 +187,7 @@ private fun DeviceAction(label: String, onClick: () -> Unit) {
             .heightIn(min = 48.dp).padding(horizontal = 14.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(label, fontSize = 13.sp, color = Hifi.ai, fontFamily = Hifi.sans)
+        Text(label, fontSize = 18.sp, color = Hifi.ai, lineHeight = 23.sp, fontFamily = Hifi.sans)
     }
 }
 

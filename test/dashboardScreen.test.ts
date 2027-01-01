@@ -41,8 +41,8 @@ describe('Dashboard session discovery state guards', () => {
     expect(source).toContain("? 'Session discovery is unavailable for this daemon.'");
   });
 
-  it('uses Recent Sessions as the dashboard heading without the eyebrow label', () => {
-    expect(source).toContain('Recent Sessions');
+  it('uses Sessions as the heading without the eyebrow label', () => {
+    expect(source).toContain('title="Sessions"');
     expect(source).not.toContain('Pick a session');
     expect(source).not.toContain('CLAWKIE-TALKIE DASHBOARD');
     expect(source).not.toContain('CLAWKIE DASHBOARD');
@@ -56,16 +56,11 @@ describe('Dashboard session discovery state guards', () => {
   it('exposes a History entry point in the dashboard header', () => {
     expect(source).toContain('onHistory,');
     expect(source).toContain('onHistory?: () => void;');
-    expect(source).toContain('aria-label="History"');
-    expect(source).toContain('onClick={onHistory}');
-    expect(source).toContain('HISTORY');
+    expect(source).toContain('onClick={onHistory}>History');
   });
 
   it('exposes a reconnect control when the dashboard RTC connection can be retried', () => {
-    expect(source).toContain('rtc.canRetryConnection');
-    expect(source).toContain('rtc.retryConnection');
-    expect(source).toMatch(/\{rtc\.canRetryConnection\s*\?\s*'RECONNECT'\s*:\s*waiting\s*\?\s*'REFRESHING…'\s*:\s*'REFRESH'\}/);
-    expect(source).toMatch(/disabled=\{\s*!rtc\.canRetryConnection && \(waiting \|\| rtc\.status !== 'open'\)\s*\}/);
+    expect(source).toMatch(/\{rtc\.canRetryConnection && \(\s*<PixelKey go onClick=\{\(\) => rtc\.retryConnection\(\)\}>\s*Reconnect/);
   });
 
   it('keeps the host id off the dashboard while still showing daemon status', async () => {
@@ -92,9 +87,8 @@ describe('Dashboard session discovery state guards', () => {
       root.render(createElement(DashboardScreen, { hostPeerId: 'secret-host-id', onSelectSession: vi.fn() }));
     });
 
-    expect(container.textContent).toContain('CONNECTED');
-    expect(container.textContent).toContain('daemon connection');
-    expect(container.textContent).toContain('updated just now');
+    expect(container.querySelector('[role="status"]')?.textContent).toBe('Connected');
+    expect(container.textContent).toContain('Refresh');
     expect(container.textContent).not.toContain('secret-host-id');
     expect(container.querySelector('[title="secret-host-id"]')).toBeNull();
 
@@ -154,7 +148,7 @@ describe('Dashboard recent session row labels', () => {
       root.render(createElement(DashboardScreen, { hostPeerId: 'host-1', onSelectSession: vi.fn() }));
     });
 
-    expect(container.textContent).toContain('Agent: Assistant hydrated reply.');
+    expect(container.textContent).toContain('Assistant hydrated reply.');
     expect(container.textContent).not.toContain('Latest user: User asked for a dashboard preview.');
 
     await act(async () => {
@@ -438,7 +432,7 @@ describe('Dashboard new-session flow', () => {
     // Channel names and the guild group header come from the catalog.
     expect(container.textContent).toContain('#general');
     expect(container.textContent).toContain('#design');
-    expect(container.textContent).toContain('CLAW HQ');
+    expect(container.textContent).toContain('Claw HQ');
 
     const destinationButton = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('#design'),
@@ -529,7 +523,7 @@ describe('Dashboard new-session flow', () => {
     expect(search).not.toBeNull();
     expect(container.textContent).toContain('#general');
     expect(container.textContent).toContain('#design');
-    expect(container.textContent).toContain('CLAW HQ');
+    expect(container.textContent).toContain('Claw HQ');
 
     const destinationButton = [...container.querySelectorAll('button')].find((button) =>
       button.textContent?.includes('#design'),
@@ -750,7 +744,6 @@ describe('Dashboard favorite session markers', () => {
     expect(source).not.toContain('rtc.toggleRecentSessionFavorite');
     expect(source).not.toContain('aria-pressed');
     expect(source).not.toContain("{favorite ? '★' : '☆'}");
-    expect(source).toContain("{session.persistedFavorite && <span>SAVED</span>}");
-    expect(source).toContain('gridTemplateColumns: \'minmax(0, 1fr)\'');
+    expect(source).toContain("favorite ? 'peek-row peek-row-star' : 'peek-row'");
   });
 });

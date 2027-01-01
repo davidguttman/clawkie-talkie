@@ -14,7 +14,7 @@ import { injectPwaHtml } from '../client/vite/pwaPlugin';
 
 const root = resolve(__dirname, '..');
 const publicDir = resolve(root, 'client/public');
-const splashSourcePath = resolve(root, 'scripts/pwa-source/clawkie-splash-source.png');
+const splashSourcePath = resolve(root, 'scripts/pwa-source/clawkie.png');
 
 function readPngSize(path: string): { width: number; height: number } {
   const bytes = readFileSync(path);
@@ -105,8 +105,8 @@ describe('PWA metadata and assets', () => {
       short_name: 'Clawkie-Talkie',
       scope: '/',
       display: 'standalone',
-      background_color: '#0a0a0b',
-      theme_color: '#0a0a0b',
+      background_color: '#08040f',
+      theme_color: '#08040f',
     });
 
     // Do not set a static start_url: installed-app launch should default to
@@ -122,13 +122,13 @@ describe('PWA metadata and assets', () => {
 
     for (const icon of manifest.icons) {
       expect(icon.type).toBe('image/png');
-      expect(existsSync(resolve(publicDir, icon.src.slice(1)))).toBe(true);
+      expect(existsSync(resolve(publicDir, icon.src.slice(1).split('?')[0]))).toBe(true);
     }
   });
 
   it('ships generated Clawkie-Talkie icon and Apple splash PNG assets at the linked sizes', () => {
     expect(existsSync(splashSourcePath), splashSourcePath).toBe(true);
-    expect(readPngSize(splashSourcePath)).toEqual({ width: 926, height: 1698 });
+    expect(readPngSize(splashSourcePath)).toEqual({ width: 49, height: 62 });
 
     for (const size of iconSizes) {
       const path = resolve(publicDir, `icons/icon-${size}x${size}.png`);

@@ -31,7 +31,6 @@ import app.clawkietalkie.ui.driving.DrivingManualReplay
 import app.clawkietalkie.ui.driving.DrivingScreen
 import app.clawkietalkie.voice.DaemonTtsAudio
 import app.clawkietalkie.voice.DrivingController
-import app.clawkietalkie.voice.HandoffRoute
 import app.clawkietalkie.voice.MicAudio
 import app.clawkietalkie.voice.ReplayPlaybackHandle
 import app.clawkietalkie.voice.ReplayRequest
@@ -91,10 +90,11 @@ fun ClawkieAppRoot(
     var screen by remember(initial) { mutableStateOf(initial.screen) }
     var activeHandoff by remember(initial) { mutableStateOf(initial.handoff) }
     var openSession by remember(initial) { mutableStateOf(initial.sessionId) }
-    var settingsOpen by remember { mutableStateOf(false) }
-    var historyOpen by remember { mutableStateOf(false) }
+    // Opening a new link lands on what it points to, not under a screen left open from before.
+    var settingsOpen by remember(initial) { mutableStateOf(false) }
+    var historyOpen by remember(initial) { mutableStateOf(false) }
     var hostOverride by remember(initial) { mutableStateOf<String?>(null) }
-    var hostEntryOpen by remember { mutableStateOf(false) }
+    var hostEntryOpen by remember(initial) { mutableStateOf(false) }
     var settings by remember(initial) { mutableStateOf(storage.loadSettings(initial.hostPeerId)) }
     var replayTick by remember { mutableIntStateOf(0) }
     var manualReplay by remember { mutableStateOf<ActiveManualReplay?>(null) }
@@ -292,7 +292,7 @@ fun ClawkieAppRoot(
                     DrivingScreen(
                         controller = drivingController,
                         rtc = rtcSession,
-                        accent = "amber",
+                        accent = "magenta",
                         onReplay = if (currentSessionId != null) ::replayLastReply else null,
                         canReplay = canReplayLastReply,
                         manualReplay = manualReplay?.display,
@@ -325,7 +325,6 @@ fun ClawkieAppRoot(
                     historyOpen = false
                     settingsOpen = true
                 },
-                compact = compact,
             )
         }
         if (screen == ScreenId.TRANSCRIPT) {
@@ -334,7 +333,6 @@ fun ClawkieAppRoot(
                     storage = storage,
                     sessionId = currentSessionId,
                     onBack = { screen = ScreenId.DRIVING },
-                    compact = compact,
                     settings = settings,
                 )
             } else {
@@ -378,7 +376,6 @@ fun ClawkieAppRoot(
                         openSession = sessionId
                         screen = ScreenId.TRANSCRIPT
                     },
-                    compact = compact,
                 )
             }
         }
@@ -394,7 +391,6 @@ fun ClawkieAppRoot(
                     onRefreshTtsCatalog = rtcSession::requestTtsCatalog,
                     sttCatalog = rtcState.sttCatalog,
                     onRefreshSttCatalog = rtcSession::requestSttCatalog,
-                    compact = compact,
                     onChangeHost = { hostEntryOpen = true },
                 )
             }

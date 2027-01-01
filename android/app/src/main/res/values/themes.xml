@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- OLED-black edge-to-edge shell matching the web app's manifest
-         theme_color/background_color (#0a0a0b) and pure-black runtime bg. -->
+    <!-- Near-black edge-to-edge shell matching the web app's manifest
+         theme_color/background_color (#08040f) and near-black runtime bg. -->
     <style name="Theme.Clawkie.Base" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">#000000</item>
-        <item name="android:statusBarColor">#000000</item>
-        <item name="android:navigationBarColor">#000000</item>
+        <item name="android:windowBackground">#08040f</item>
+        <item name="android:statusBarColor">#08040f</item>
+        <item name="android:navigationBarColor">#08040f</item>
         <item name="android:windowLightStatusBar">false</item>
     </style>
     <style name="Theme.Clawkie" parent="Theme.Clawkie.Base" />

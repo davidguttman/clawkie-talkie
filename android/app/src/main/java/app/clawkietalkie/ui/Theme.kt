@@ -6,34 +6,35 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import app.clawkietalkie.R
 
-// Dark OLED-first runtime tokens. Mirror of the web client's `src/tokens.ts`.
+// The night drive: near-black violet, and color means state (pink recording, yellow thinking, cyan talking).
+// Mirror of the web client's `src/tokens.ts`.
 
 object Hifi {
-    val bg = Color(0xFF000000)
-    val surface = Color(0xFF0C0C0E)
-    val surface2 = Color(0xFF151518)
-    val stroke = Color.White.copy(alpha = 0.1f)
-    val strokeStrong = Color.White.copy(alpha = 0.22f)
-    val ink = Color(0xFFFAFAFA)
-    val ink2 = Color(0xFFC4C4C8)
-    val ink3 = Color(0xFF8C8C94)
-    val ink4 = Color(0xFF5C5C62)
+    val bg = Color(0xFF08040F)
+    val surface = Color(0xFF1A0D2E)
+    val surface2 = Color(0xFF2A1650)
+    val stroke = Color(0xFF3C2A5E)
+    val strokeStrong = Color(0xFF6B4FA0)
+    val ink = Color(0xFFFFFFFF)
+    val ink2 = Color(0xFFD4C9E3)
+    val ink3 = Color(0xFFA593C4)
+    val ink4 = Color(0xFF7D6BA3)
 
-    val ai = Color(0xFF7FB8D0)
-    val aiGlow = Color(0xFF7FB8D0).copy(alpha = 0.4f)
-    val think = Color(0xFFE8C25A)
-    val thinkGlow = Color(0xFFE8C25A).copy(alpha = 0.4f)
+    val ai = Color(0xFF5FFBF1)
+    val aiGlow = Color(0xFF5FFBF1).copy(alpha = 0.4f)
+    val think = Color(0xFFF9F871)
+    val thinkGlow = Color(0xFFF9F871).copy(alpha = 0.4f)
 
-    val errorRed = Color(0xFFEF6155)
+    val errorRed = Color(0xFFFF7A7A)
 
     data class Accent(val rec: Color, val recGlow: Color)
 
     val accents: Map<String, Accent> = mapOf(
         "amber" to Accent(Color(0xFFFF9E3B), Color(0xFFFF9E3B).copy(alpha = 0.45f)),
         "red" to Accent(Color(0xFFFF5A4A), Color(0xFFFF5A4A).copy(alpha = 0.45f)),
-        "cyan" to Accent(Color(0xFF5AD0E8), Color(0xFF5AD0E8).copy(alpha = 0.45f)),
+        "cyan" to Accent(Color(0xFF5FFBF1), Color(0xFF5FFBF1).copy(alpha = 0.45f)),
         "green" to Accent(Color(0xFF4ED29A), Color(0xFF4ED29A).copy(alpha = 0.45f)),
-        "magenta" to Accent(Color(0xFFE866C6), Color(0xFFE866C6).copy(alpha = 0.45f)),
+        "magenta" to Accent(Color(0xFFFF6EC7), Color(0xFFFF6EC7).copy(alpha = 0.45f)),
     )
 
     val mono = FontFamily(
@@ -43,12 +44,7 @@ object Hifi {
         Font(R.font.ibm_plex_mono_bold, FontWeight.Bold),
     )
 
-    val sans = FontFamily(
-        Font(R.font.ibm_plex_sans_regular, FontWeight.Normal),
-        Font(R.font.ibm_plex_sans_medium, FontWeight.Medium),
-        Font(R.font.ibm_plex_sans_semibold, FontWeight.SemiBold),
-        Font(R.font.ibm_plex_sans_bold, FontWeight.Bold),
-    )
+    val sans = mono
 }
 
 /** CSS hex-suffix alpha equivalent: `${color}55` → color.a(0x55). */

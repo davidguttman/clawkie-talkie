@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from 'react';
-import { HIFI } from '../tokens';
-import { ScreenHeader, ScrollBody } from '../components/ScreenChrome';
+import { PeekScreen, PixelKey } from '../components/PeekScreen';
 import { DEFAULT_MUSIC_SETTINGS, type MusicSettings, type MusicVolumeLevel, type Settings } from '../storage';
 import { HoldMusicController, setHoldMusicSettings, subscribeHoldMusicMuted } from '../voice/holdMusic';
 import { getHoldMusicTrackOptions, type HoldMusicTrackOption } from '../voice/holdMusicCatalog';
@@ -48,7 +47,6 @@ export function SettingsScreen({
   onRefreshTtsCatalog,
   sttCatalog,
   onRefreshSttCatalog,
-  compact = false,
 }: {
   onBack: () => void;
   settings: Settings;
@@ -58,7 +56,6 @@ export function SettingsScreen({
   onRefreshTtsCatalog?: () => void;
   sttCatalog: SttCatalog | null;
   onRefreshSttCatalog?: () => void;
-  compact?: boolean;
 }) {
   useEffect(() => {
     if (!ttsCatalog) onRefreshTtsCatalog?.();
@@ -153,10 +150,8 @@ export function SettingsScreen({
     isDefaultSttSelection(settings.stt),
   );
   return (
-    <div style={{ height: '100%', display: 'flex', flexDirection: 'column', color: HIFI.ink }}>
-      <ScreenHeader title="Settings" onBack={onBack} />
-      <ScrollBody pad={compact ? 2 : 22}>
-        <SettingsSection title="TRANSCRIPTION">
+    <PeekScreen title="Settings" onBack={onBack}>
+        <SettingsSection title="Transcription">
           <SelectRow
             label="Provider"
             value={sttProviderValue}
@@ -196,7 +191,7 @@ export function SettingsScreen({
           <StatusRow text={sttStatusText} onRefresh={onRefreshSttCatalog} />
         </SettingsSection>
 
-        <SettingsSection title="VOICE">
+        <SettingsSection title="Voice">
           <SelectRow
             label="Provider"
             value={ttsProviderValue}
@@ -270,7 +265,7 @@ export function SettingsScreen({
           <StatusRow text={statusText} onRefresh={onRefreshTtsCatalog} />
         </SettingsSection>
 
-        <SettingsSection title="EXPORT">
+        <SettingsSection title="Export">
           <SegmentedRow
             label="Format"
             value={settings.format}
@@ -280,7 +275,6 @@ export function SettingsScreen({
               { id: 'txt', label: 'Text' },
               { id: 'json', label: 'JSON' },
             ]}
-            compact={compact}
           />
           <ToggleRow
             label="Include timestamps"
@@ -289,21 +283,20 @@ export function SettingsScreen({
           />
         </SettingsSection>
 
-        <SettingsSection title="MUSIC">
+        <SettingsSection title="Hold music">
           <ToggleRow
-            label="Hold music"
-            sub="Play hold music while waiting for a response"
+            label="Play while thinking"
             value={!musicSettings.muted}
             setValue={(enabled) => updateMusicSettings({ ...musicSettings, muted: !enabled })}
           />
           <ToggleRow
             label="Audio effects"
-            sub="Add hiss, crackle, and distortion for that true “on hold” feel"
+            sub="Hiss and crackle, like a real phone on hold"
             value={musicSettings.effects}
             setValue={(effects) => updateMusicSettings({ ...musicSettings, effects })}
           />
           <SegmentedRow<MusicVolumeLevel>
-            label="Hold music level"
+            label="Volume"
             value={musicSettings.volumeLevel}
             setValue={(volumeLevel) => updateMusicSettings({ ...musicSettings, volumeLevel })}
             options={[
@@ -311,11 +304,9 @@ export function SettingsScreen({
               { id: 'medium', label: 'Medium' },
               { id: 'high', label: 'High' },
             ]}
-            compact={compact}
           />
           <ButtonRow
-            label="Hold music test"
-            sub="Preview the current hold music settings"
+            label="Preview"
             buttonLabel={musicPreviewPlaying ? 'Stop' : 'Start'}
             onClick={toggleMusicPreview}
             disabled={enabledMusicTrackCount === 0}
@@ -333,33 +324,10 @@ export function SettingsScreen({
           )}
         </SettingsSection>
 
-        <SettingsSection title="TECHNICAL">
+        <SettingsSection title="Technical">
           <TechnicalRow label="Host ID" value={formatSettingsHostId(hostPeerId)} />
         </SettingsSection>
-      </ScrollBody>
-
-      <div
-        style={{
-          borderTop: `1px solid ${HIFI.stroke}`,
-          background: HIFI.surface,
-          padding: '12px 4px',
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          gap: 10,
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 10,
-          letterSpacing: 1.2,
-          color: HIFI.ink2,
-          fontWeight: 600,
-          boxSizing: 'border-box',
-          maxWidth: '100%',
-        }}
-      >
-        <span>CLAWKIE-TALKIE</span>
-        <span style={{ color: HIFI.ink3 }}>PHASE 0</span>
-      </div>
-    </div>
+    </PeekScreen>
   );
 }
 
@@ -697,71 +665,28 @@ function staleProviderOption<T extends { id: string }>(
 
 function SettingsSection({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <div style={{ marginBottom: 22 }}>
-      <div
-        style={{
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 10,
-          letterSpacing: 1.6,
-          color: HIFI.ink2,
-          fontWeight: 700,
-          marginBottom: 10,
-          paddingLeft: 2,
-        }}
-      >
-        {title}
-      </div>
-      <div
-        style={{
-          background: HIFI.surface,
-          borderRadius: 14,
-          border: `1px solid ${HIFI.stroke}`,
-          overflow: 'hidden',
-        }}
-      >
-        {children}
-      </div>
-    </div>
+    <section className="settings">
+      <h2>{title}</h2>
+      <div>{children}</div>
+    </section>
   );
 }
 
 function TechnicalRow({ label, value }: { label: string; value: string }) {
   return (
-    <div
-      style={{
-        padding: '10px 14px',
-        borderBottom: `1px solid ${HIFI.stroke}`,
-        display: 'grid',
-        gap: 4,
-      }}
-    >
-      <div
-        style={{
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 10,
-          letterSpacing: 1,
-          color: HIFI.ink3,
-          textTransform: 'uppercase',
-        }}
-      >
-        {label}
-      </div>
-      <div
-        style={{
-          minWidth: 0,
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          whiteSpace: 'nowrap',
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 10,
-          color: HIFI.ink4,
-          letterSpacing: 0.2,
-        }}
-        title={value === 'Unavailable' ? undefined : value}
-      >
-        {value}
-      </div>
+    <div className="setting setting-stack">
+      <span>{label}</span>
+      <code>{value}</code>
     </div>
+  );
+}
+
+function SettingLabel({ label, sub }: { label: string; sub?: string }) {
+  return (
+    <span className="setting-label">
+      {label}
+      {sub && <small>{sub}</small>}
+    </span>
   );
 }
 
@@ -777,147 +702,30 @@ function ToggleRow({
   setValue: (v: boolean) => void;
 }) {
   return (
-    <div
-      style={{
-        padding: '13px 14px',
-        borderBottom: `1px solid ${HIFI.stroke}`,
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 12,
-      }}
-    >
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, color: HIFI.ink, fontFamily: HIFI.fonts.sans }}>{label}</div>
-        {sub && (
-          <div
-            style={{
-              fontSize: 11,
-              color: HIFI.ink3,
-              fontFamily: HIFI.fonts.sans,
-              marginTop: 2,
-              lineHeight: 1.4,
-            }}
-          >
-            {sub}
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        aria-label={label}
-        onClick={() => setValue(!value)}
-        style={{
-          width: 44,
-          height: 44,
-          minWidth: 44,
-          minHeight: 44,
-          borderRadius: 14,
-          position: 'relative',
-          border: 'none',
-          cursor: 'pointer',
-          flexShrink: 0,
-          background: 'transparent',
-          padding: 0,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-        }}
-      >
-        <span
-          aria-hidden="true"
-          style={{
-            width: 40,
-            height: 24,
-            borderRadius: 12,
-            position: 'relative',
-            background: value ? '#ff9e3b' : HIFI.surface2,
-            boxShadow: value ? '0 0 10px rgba(255,158,59,0.4)' : 'none',
-            transition: 'background 200ms',
-          }}
-        >
-          <span
-            style={{
-              position: 'absolute',
-              top: 2,
-              left: value ? 18 : 2,
-              width: 20,
-              height: 20,
-              borderRadius: '50%',
-              background: value ? '#000' : HIFI.ink3,
-              transition: 'left 200ms',
-            }}
-          />
-        </span>
+    <div className="setting">
+      <SettingLabel label={label} sub={sub} />
+      <button type="button" role="switch" className="switch" aria-checked={value} aria-label={label} onClick={() => setValue(!value)}>
+        <span aria-hidden="true" />
       </button>
     </div>
   );
 }
 
-
 function ButtonRow({
   label,
-  sub,
   buttonLabel,
   onClick,
   disabled = false,
 }: {
   label: string;
-  sub?: string;
   buttonLabel: string;
   onClick: () => void;
   disabled?: boolean;
 }) {
   return (
-    <div
-      style={{
-        padding: '13px 14px',
-        borderBottom: `1px solid ${HIFI.stroke}`,
-        display: 'flex',
-        justifyContent: 'space-between',
-        alignItems: 'center',
-        gap: 12,
-      }}
-    >
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, color: HIFI.ink, fontFamily: HIFI.fonts.sans }}>{label}</div>
-        {sub && (
-          <div
-            style={{
-              fontSize: 11,
-              color: HIFI.ink3,
-              fontFamily: HIFI.fonts.sans,
-              marginTop: 2,
-              lineHeight: 1.4,
-            }}
-          >
-            {sub}
-          </div>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={onClick}
-        disabled={disabled}
-        style={{
-          minHeight: 44,
-          minWidth: 76,
-          borderRadius: 12,
-          border: `1px solid ${HIFI.stroke}`,
-          background: disabled ? HIFI.surface2 : HIFI.ink,
-          color: disabled ? HIFI.ink3 : '#000',
-          cursor: disabled ? 'not-allowed' : 'pointer',
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 11,
-          fontWeight: 800,
-          letterSpacing: 1,
-          textTransform: 'uppercase',
-        }}
-      >
-        {buttonLabel}
-      </button>
+    <div className="setting">
+      <SettingLabel label={label} />
+      <PixelKey onClick={onClick} disabled={disabled}>{buttonLabel}</PixelKey>
     </div>
   );
 }
@@ -936,85 +744,25 @@ function SelectRow<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <div style={{ padding: '13px 14px', borderBottom: `1px solid ${HIFI.stroke}` }}>
-      <label
-        style={{
-          display: 'block',
-          fontSize: 13,
-          color: HIFI.ink,
-          fontFamily: HIFI.fonts.sans,
-          marginBottom: 8,
-        }}
-      >
-        {label}
-      </label>
-      <select
-        value={value}
-        disabled={disabled}
-        onChange={(e) => setValue(e.target.value as T)}
-        style={{
-          width: '100%',
-          maxWidth: '100%',
-          boxSizing: 'border-box',
-          borderRadius: 9,
-          border: `1px solid ${HIFI.stroke}`,
-          background: disabled ? HIFI.surface2 : HIFI.surface,
-          color: disabled ? HIFI.ink3 : HIFI.ink,
-          fontFamily: HIFI.fonts.sans,
-          fontSize: 13,
-          padding: '9px 10px',
-        }}
-      >
+    <label className="setting setting-stack">
+      <span>{label}</span>
+      <select value={value} disabled={disabled} onChange={(e) => setValue(e.target.value as T)}>
         {options.map((option) => (
           <option key={option.id || option.label} value={option.id} disabled={option.disabled}>
             {option.label}
           </option>
         ))}
       </select>
-    </div>
+    </label>
   );
 }
 
 function StatusRow({ text, onRefresh }: { text: string; onRefresh?: () => void }) {
   return (
-    <div
-      style={{
-        padding: '10px 14px',
-        borderBottom: `1px solid ${HIFI.stroke}`,
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: 10,
-      }}
-    >
-      <div
-        style={{
-          fontFamily: HIFI.fonts.mono,
-          fontSize: 10,
-          letterSpacing: 1,
-          color: HIFI.ink3,
-          textTransform: 'uppercase',
-        }}
-      >
-        {text}
-      </div>
+    <div className="setting setting-status">
+      <span>{text}</span>
       {onRefresh && (
-        <button
-          onClick={onRefresh}
-          style={{
-            border: `1px solid ${HIFI.stroke}`,
-            borderRadius: 8,
-            background: HIFI.surface2,
-            color: HIFI.ink2,
-            cursor: 'pointer',
-            fontFamily: HIFI.fonts.mono,
-            fontSize: 10,
-            fontWeight: 700,
-            letterSpacing: 1,
-            padding: '6px 8px',
-            textTransform: 'uppercase',
-          }}
-        >
+        <button type="button" className="quiet-link" onClick={onRefresh}>
           Refresh
         </button>
       )}
@@ -1032,76 +780,24 @@ function SongsSubCategory({
   onToggle: (trackId: string, enabled: boolean) => void;
 }) {
   const [open, setOpen] = useState(false);
-
-  const noneEnabled = tracks.every((t) => disabledTrackIds.includes(t.id));
+  const enabled = tracks.filter((track) => !disabledTrackIds.includes(track.id)).length;
 
   return (
-    <div style={{ borderBottom: `1px solid ${HIFI.stroke}` }}>
-      <div
-        style={{
-          padding: '13px 14px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          cursor: 'pointer',
-          userSelect: 'none',
-        }}
-        onClick={() => setOpen((v) => !v)}
-        role="button"
-        aria-expanded={open}
-        aria-label="Songs, expand"
-      >
-        <div
-          style={{
-            fontSize: 13,
-            color: HIFI.ink,
-            fontFamily: HIFI.fonts.sans,
-          }}
-        >
-          Songs
-        </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          {!open && noneEnabled && (
-            <span
-              style={{
-                fontSize: 11,
-                fontFamily: HIFI.fonts.mono,
-                fontWeight: 700,
-                letterSpacing: 1,
-                textTransform: 'uppercase',
-                color: HIFI.ink3,
-              }}
-            >
-              None
-            </span>
-          )}
-          <span
-            style={{
-              fontSize: 16,
-              color: HIFI.ink3,
-              lineHeight: 1,
-              transform: open ? 'rotate(180deg)' : 'rotate(0deg)',
-              transition: 'transform 200ms',
-            }}
-            aria-hidden
-          >
-            ▼
-          </span>
-        </div>
-      </div>
-      {open && (
-        <div>
-          {tracks.map((track) => (
-            <ToggleRow
-              key={track.id}
-              label={track.label}
-              value={!disabledTrackIds.includes(track.id)}
-              setValue={(enabled) => onToggle(track.id, enabled)}
-            />
-          ))}
-        </div>
-      )}
-    </div>
+    <>
+      <button type="button" className="setting setting-open" aria-expanded={open} aria-label="Songs, expand" onClick={() => setOpen((v) => !v)}>
+        <SettingLabel label="Songs" />
+        <span>{enabled === 0 ? 'None' : `${enabled} of ${tracks.length}`} {open ? '▲' : '▼'}</span>
+      </button>
+      {open &&
+        tracks.map((track) => (
+          <ToggleRow
+            key={track.id}
+            label={track.label}
+            value={!disabledTrackIds.includes(track.id)}
+            setValue={(next) => onToggle(track.id, next)}
+          />
+        ))}
+    </>
   );
 }
 
@@ -1110,67 +806,21 @@ function SegmentedRow<T extends string>({
   value,
   setValue,
   options,
-  compact,
 }: {
   label: string;
   value: T;
   setValue: (v: T) => void;
   options: { id: T; label: string }[];
-  compact?: boolean;
 }) {
   return (
-    <div style={{ padding: '13px 14px', borderBottom: `1px solid ${HIFI.stroke}` }}>
-      <div
-        style={{
-          fontSize: 13,
-          color: HIFI.ink,
-          fontFamily: HIFI.fonts.sans,
-          marginBottom: 8,
-        }}
-      >
-        {label}
-      </div>
-      <div
-        style={{
-          display: 'flex',
-          flexDirection: compact ? 'column' : 'row',
-          gap: compact ? 6 : 4,
-          padding: compact ? 0 : 3,
-          borderRadius: 10,
-          background: compact ? 'transparent' : HIFI.surface2,
-          border: compact ? 'none' : `1px solid ${HIFI.stroke}`,
-          minWidth: 0,
-        }}
-      >
-        {options.map((o) => {
-          const on = value === o.id;
-          return (
-            <button
-              key={o.id}
-              onClick={() => setValue(o.id)}
-              style={{
-                flex: compact ? 'none' : 1,
-                width: compact ? '100%' : 'auto',
-                minWidth: 0,
-                padding: compact ? '10px 12px' : '7px 6px',
-                borderRadius: compact ? 9 : 7,
-                background: on ? HIFI.ink : compact ? HIFI.surface2 : 'transparent',
-                color: on ? '#000' : HIFI.ink2,
-                border: compact ? `1px solid ${on ? HIFI.ink : HIFI.stroke}` : 'none',
-                cursor: 'pointer',
-                fontFamily: HIFI.fonts.mono,
-                fontSize: 11,
-                fontWeight: 700,
-                letterSpacing: 1,
-                textTransform: 'uppercase',
-                transition: 'all 160ms',
-                textAlign: compact ? 'left' : 'center',
-              }}
-            >
-              {o.label}
-            </button>
-          );
-        })}
+    <div className="setting setting-stack">
+      <span>{label}</span>
+      <div className="segments">
+        {options.map((option) => (
+          <PixelKey key={option.id} aria-pressed={value === option.id} onClick={() => setValue(option.id)}>
+            {option.label}
+          </PixelKey>
+        ))}
       </div>
     </div>
   );

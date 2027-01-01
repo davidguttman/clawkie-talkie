@@ -1,4 +1,5 @@
-// Dark OLED-first runtime tokens. Accent switchable.
+// The night drive: near-black violet so it never glares in a dark car. Color means state:
+// pink = you are recording, yellow = thinking, cyan = the agent is talking. Nothing else uses them at full size.
 
 export type AccentKey = 'amber' | 'red' | 'cyan' | 'green' | 'magenta';
 
@@ -9,32 +10,32 @@ export interface Accent {
 }
 
 export const HIFI = {
-  bg: '#000000',
-  surface: '#0c0c0e',
-  surface2: '#151518',
-  stroke: 'rgba(255,255,255,0.1)',
-  strokeStrong: 'rgba(255,255,255,0.22)',
-  ink: '#fafafa',
-  ink2: '#c4c4c8',
-  ink3: '#8c8c94',
-  ink4: '#5c5c62',
+  bg: '#08040f',
+  surface: '#1a0d2e',
+  surface2: '#2a1650',
+  stroke: '#3c2a5e',
+  strokeStrong: '#6b4fa0',
+  ink: '#ffffff',
+  ink2: '#d4c9e3',
+  ink3: '#a593c4',
+  ink4: '#7d6ba3',
 
   accents: {
     amber: { hue: 36, rec: '#ff9e3b', recGlow: 'rgba(255,158,59,0.45)' },
     red: { hue: 8, rec: '#ff5a4a', recGlow: 'rgba(255,90,74,0.45)' },
-    cyan: { hue: 190, rec: '#5ad0e8', recGlow: 'rgba(90,208,232,0.45)' },
+    cyan: { hue: 190, rec: '#5ffbf1', recGlow: 'rgba(95,251,241,0.45)' },
     green: { hue: 150, rec: '#4ed29a', recGlow: 'rgba(78,210,154,0.45)' },
-    magenta: { hue: 320, rec: '#e866c6', recGlow: 'rgba(232,102,198,0.45)' },
+    magenta: { hue: 320, rec: '#ff6ec7', recGlow: 'rgba(255,110,199,0.45)' },
   } as Record<AccentKey, Accent>,
 
-  ai: '#7fb8d0',
-  aiGlow: 'rgba(127,184,208,0.4)',
-  think: '#e8c25a',
-  thinkGlow: 'rgba(232,194,90,0.4)',
+  ai: '#5ffbf1',
+  aiGlow: 'rgba(95,251,241,0.4)',
+  think: '#f9f871',
+  thinkGlow: 'rgba(249,248,113,0.4)',
 
   fonts: {
     mono: "'IBM Plex Mono', 'JetBrains Mono', ui-monospace, monospace",
-    sans: "'IBM Plex Sans', -apple-system, system-ui, sans-serif",
+    sans: "'IBM Plex Mono', ui-monospace, monospace",
     display: "'IBM Plex Mono', ui-monospace, monospace",
   },
 };

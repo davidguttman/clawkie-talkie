@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 // @vitest-environment jsdom
 
 import { act, createElement, useState } from 'react';
@@ -128,13 +130,9 @@ describe('SettingsScreen toggle accessibility', () => {
         }));
       });
 
-      expect(container.textContent).toContain('TECHNICAL');
+      expect(container.textContent).toContain('Technical');
       expect(container.textContent).toContain('Host ID');
       expect(container.textContent).toContain('secret-host-id');
-      const hostIdRow = Array.from(container.querySelectorAll<HTMLElement>('div'))
-        .find((element) => element.textContent === 'secret-host-id');
-      expect(hostIdRow?.style.fontSize).toBe('10px');
-      expect(hostIdRow?.style.color).toBe('rgb(92, 92, 98)');
     } finally {
       await act(async () => {
         root.unmount();
@@ -177,7 +175,7 @@ describe('SettingsScreen toggle accessibility', () => {
         (button) => button.getAttribute('aria-label') === label,
       );
       const includeTimestamps = switchByLabel('Include timestamps');
-      const holdMusic = switchByLabel('Hold music');
+      const holdMusic = switchByLabel('Play while thinking');
       const audioEffects = switchByLabel('Audio effects');
 
       expect(includeTimestamps?.getAttribute('aria-checked')).toBe('true');
@@ -186,15 +184,10 @@ describe('SettingsScreen toggle accessibility', () => {
 
       for (const toggle of [includeTimestamps, holdMusic, audioEffects]) {
         expect(toggle).toBeDefined();
-        expect(toggle?.style.width).toBe('44px');
-        expect(toggle?.style.height).toBe('44px');
-        expect(toggle?.style.minWidth).toBe('44px');
-        expect(toggle?.style.minHeight).toBe('44px');
-
-        const visualSwitch = toggle?.querySelector<HTMLElement>('[aria-hidden="true"]');
-        expect(visualSwitch?.style.width).toBe('40px');
-        expect(visualSwitch?.style.height).toBe('24px');
+        expect(toggle?.className).toBe('switch');
       }
+      const css = readFileSync(resolve(process.cwd(), 'client/src/styles.css'), 'utf8');
+      expect(css).toMatch(/\.switch \{[^}]*width: 72px; height: 44px;/);
     } finally {
       await act(async () => {
         root.unmount();
@@ -239,7 +232,7 @@ describe('SettingsScreen toggle accessibility', () => {
       expect(container.querySelector('input[type="checkbox"]')).toBeNull();
 
       await act(async () => {
-        container.querySelector<HTMLDivElement>('[role="button"][aria-label="Songs, expand"]')?.click();
+        container.querySelector<HTMLDivElement>('button[aria-label="Songs, expand"]')?.click();
       });
 
       const softHoldTone = () => container.querySelector<HTMLButtonElement>(
@@ -253,8 +246,6 @@ describe('SettingsScreen toggle accessibility', () => {
       expect(container.querySelector('[aria-label="Soft Hold Tone.mp3"]')).toBeNull();
       expect(softHoldTone()?.getAttribute('aria-checked')).toBe('false');
       expect(docksideHold?.getAttribute('aria-checked')).toBe('true');
-      expect(softHoldTone()?.style.width).toBe('44px');
-      expect(softHoldTone()?.style.height).toBe('44px');
 
       await act(async () => {
         softHoldTone()?.click();
@@ -309,7 +300,7 @@ describe('SettingsScreen toggle accessibility', () => {
         root.render(createElement(Harness));
       });
       const holdMusicSwitch = () => container.querySelector<HTMLButtonElement>(
-        'button[role="switch"][aria-label="Hold music"]',
+        'button[role="switch"][aria-label="Play while thinking"]',
       );
 
       expect(holdMusicSwitch()?.getAttribute('aria-checked')).toBe('true');
@@ -365,7 +356,7 @@ describe('SettingsScreen toggle accessibility', () => {
       });
 
       expect(container.querySelector<HTMLInputElement>('input[aria-label="Hold music volume"]')).toBeNull();
-      expect(container.textContent).toContain('Hold music level');
+      expect(container.textContent).toContain('Volume');
       expect(Array.from(container.querySelectorAll<HTMLButtonElement>('button'))
         .some((button) => button.textContent === 'Low')).toBe(true);
       expect(Array.from(container.querySelectorAll<HTMLButtonElement>('button'))
@@ -477,7 +468,7 @@ describe('SettingsScreen toggle accessibility', () => {
       expect(previewButton()?.disabled).toBe(false);
 
       await act(async () => {
-        container.querySelector<HTMLDivElement>('[role="button"][aria-label="Songs, expand"]')?.click();
+        container.querySelector<HTMLDivElement>('button[aria-label="Songs, expand"]')?.click();
       });
 
       for (const track of trackOptions) {

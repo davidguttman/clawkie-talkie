@@ -29,7 +29,7 @@ function escapeAttribute(value: string): string {
 export function renderPwaHeadHtml(): string {
   const tags = [
     PWA_HEAD_MARKER,
-    renderTag('meta', { name: 'theme-color', content: '#0a0a0b' }),
+    renderTag('meta', { name: 'theme-color', content: '#08040f' }),
     renderTag('meta', { name: 'color-scheme', content: 'dark' }),
     renderTag('meta', { name: 'mobile-web-app-capable', content: 'yes' }),
     renderTag('meta', { name: 'apple-mobile-web-app-capable', content: 'yes' }),

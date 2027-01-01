@@ -1,28 +1,29 @@
 package app.clawkietalkie.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import app.clawkietalkie.ui.driving.NightDriveScene
+import app.clawkietalkie.ui.driving.layoutScene
+import app.clawkietalkie.voice.DrivingState
 
 // Invalid handoff and runtime failure states. Mirror of the web client's
 // ErrorScreen.tsx (six error kinds, three tone categories).
@@ -35,8 +36,6 @@ private enum class PrimaryAction { RETRY, BACK, DISMISS }
 
 private class ErrorDef(
     val tone: ErrorTone,
-    val pill: String,
-    val glyph: String,
     val headline: String,
     val body: String,
     val detail: String? = null,
@@ -48,60 +47,48 @@ private class ErrorDef(
 private fun errorDef(kind: ErrorKind): ErrorDef = when (kind) {
     ErrorKind.MIC_DENIED -> ErrorDef(
         tone = ErrorTone.BLOCKED,
-        pill = "MIC BLOCKED",
-        glyph = "⊘",
         headline = "Can't hear you",
         body = "Clawkie-Talkie needs microphone access. Enable it in Settings, then come back.",
-        primaryLabel = "OPEN SETTINGS",
+        primaryLabel = "Open settings",
         primaryAction = PrimaryAction.DISMISS,
-        secondaryLabel = "NOT NOW",
+        secondaryLabel = "Not now",
     )
     ErrorKind.OFFLINE -> ErrorDef(
         tone = ErrorTone.DEGRADED,
-        pill = "OFFLINE",
-        glyph = "⇢",
         headline = "No connection",
         body = "We saved what you said. As soon as you're back online, the AI will reply.",
-        primaryLabel = "TRY AGAIN",
+        primaryLabel = "Try again",
         primaryAction = PrimaryAction.RETRY,
     )
     ErrorKind.STT_FAILED -> ErrorDef(
         tone = ErrorTone.DEGRADED,
-        pill = "RETRY",
-        glyph = "≈",
         headline = "Couldn't catch that",
         body = "Say it again — try to speak closer to the mic and cut engine noise if you can.",
         detail = "STT error · 504",
-        primaryLabel = "TAP TO RETRY",
+        primaryLabel = "Try again",
         primaryAction = PrimaryAction.RETRY,
-        secondaryLabel = "CANCEL",
+        secondaryLabel = "Cancel",
     )
     ErrorKind.TTS_FAILED -> ErrorDef(
         tone = ErrorTone.INFO,
-        pill = "AUDIO OFF",
-        glyph = "◌",
         headline = "Can't play audio",
         body = "Your reply is ready — it's in the transcript. Audio playback hit an error; the text is all saved.",
-        primaryLabel = "READ IT",
+        primaryLabel = "Read it",
         primaryAction = PrimaryAction.DISMISS,
-        secondaryLabel = "DISMISS",
+        secondaryLabel = "Dismiss",
     )
     ErrorKind.BAD_SESSION -> ErrorDef(
         tone = ErrorTone.BLOCKED,
-        pill = "SESSION UNAVAILABLE",
-        glyph = "⚠",
         headline = "Clawkie-Talkie can’t join this session",
         body = "The handoff details are missing or unavailable. Go back to your chat and open the voice link again.",
-        primaryLabel = "GOT IT",
+        primaryLabel = "Got it",
         primaryAction = PrimaryAction.DISMISS,
     )
     ErrorKind.REPLACED -> ErrorDef(
         tone = ErrorTone.BLOCKED,
-        pill = "REPLACED",
-        glyph = "⇄",
         headline = "Opened on another phone",
         body = "This phone was disconnected because a newer phone joined the same Clawkie-Talkie session.",
-        primaryLabel = "RELOAD",
+        primaryLabel = "Reload",
         primaryAction = PrimaryAction.RETRY,
     )
 }
@@ -116,7 +103,7 @@ fun ErrorScreen(
     val def = errorDef(kind)
     val toneColor = when (def.tone) {
         ErrorTone.BLOCKED -> Hifi.errorRed
-        ErrorTone.DEGRADED -> Hifi.accents.getValue("amber").rec
+        ErrorTone.DEGRADED -> Hifi.think
         ErrorTone.INFO -> Hifi.ink2
     }
     val primary = when (def.primaryAction) {
@@ -125,138 +112,46 @@ fun ErrorScreen(
         PrimaryAction.DISMISS -> onDismiss
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Hifi.bg)
-            .padding(start = 22.dp, end = 22.dp, bottom = 22.dp),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 10.dp, bottom = 14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(
-                "CLWK · ERROR",
-                fontFamily = Hifi.mono,
-                fontSize = 10.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.4.sp,
-                color = Hifi.ink3,
-            )
-            Row(
-                modifier = Modifier
-                    .border(1.dp, toneColor.a(0x55), RoundedCornerShape(20.dp))
-                    .background(toneColor.a(0x11), RoundedCornerShape(20.dp))
-                    .padding(horizontal = 10.dp, vertical = 3.dp),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(modifier = Modifier.size(6.dp).background(toneColor, CircleShape))
-                Text(
-                    def.pill,
-                    fontFamily = Hifi.mono,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.4.sp,
-                    color = toneColor,
-                )
+    BoxWithConstraints(Modifier.fillMaxSize().background(Hifi.bg)) {
+        val density = LocalDensity.current
+        val scene = with(density) {
+            remember(constraints.maxWidth, constraints.maxHeight, density) {
+                layoutScene(constraints.maxWidth, constraints.maxHeight, 104.dp.roundToPx())
             }
         }
-
+        NightDriveScene(
+            layout = scene,
+            state = DrivingState.IDLE,
+            color = toneColor,
+            level = 0f,
+            muted = false,
+            modifier = Modifier.fillMaxSize(),
+            trouble = true,
+        )
         Column(
             modifier = Modifier
-                .weight(1f)
+                .align(Alignment.TopCenter)
+                .widthIn(max = 640.dp)
                 .fillMaxWidth()
-                .padding(bottom = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(18.dp, Alignment.CenterVertically),
+                .heightIn(max = with(density) { ((scene.top - 1) * scene.cell).toDp() }.coerceAtLeast(140.dp))
+                .verticalScroll(rememberScrollState())
+                .padding(start = 20.dp, end = 20.dp, top = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(68.dp)
-                    .background(toneColor.a(0x18), RoundedCornerShape(18.dp))
-                    .border(1.dp, toneColor.a(0x44), RoundedCornerShape(18.dp)),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(def.glyph, fontSize = 34.sp, color = toneColor, fontFamily = Hifi.mono)
-            }
-            Text(
-                def.headline,
-                fontFamily = Hifi.mono,
-                fontSize = 18.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 0.3.sp,
-                lineHeight = (18 * 1.3).sp,
-                color = Hifi.ink,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 280.dp),
-            )
-            Text(
-                def.body,
-                fontFamily = Hifi.sans,
-                fontSize = 14.sp,
-                lineHeight = (14 * 1.5).sp,
-                color = Hifi.ink2,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.widthIn(max = 280.dp),
-            )
-            if (def.detail != null) {
-                Text(
-                    def.detail,
-                    fontFamily = Hifi.mono,
-                    fontSize = 10.sp,
-                    letterSpacing = 0.4.sp,
-                    color = Hifi.ink3,
-                    modifier = Modifier
-                        .padding(top = 4.dp)
-                        .widthIn(max = 280.dp)
-                        .background(Hifi.surface, RoundedCornerShape(8.dp))
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(8.dp))
-                        .padding(horizontal = 12.dp, vertical = 8.dp),
-                )
-            }
+            Text(def.headline, fontFamily = Hifi.mono, fontSize = 28.sp, lineHeight = 34.sp, fontWeight = FontWeight.Bold, color = toneColor)
+            Text(def.body, fontFamily = Hifi.mono, fontSize = 18.sp, lineHeight = 26.sp, color = Hifi.ink)
+            if (def.detail != null) Text(def.detail, fontFamily = Hifi.mono, fontSize = 15.sp, color = Hifi.ink3)
         }
-
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(toneColor, RoundedCornerShape(14.dp))
-                    .let { if (primary != null) it.clickable { primary() } else it }
-                    .padding(16.dp),
-                contentAlignment = Alignment.Center,
-            ) {
-                Text(
-                    def.primaryLabel,
-                    fontFamily = Hifi.mono,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.6.sp,
-                    color = Color.Black,
-                )
-            }
-            if (def.secondaryLabel != null) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .border(1.dp, Hifi.stroke, RoundedCornerShape(14.dp))
-                        .let { if (onDismiss != null) it.clickable { onDismiss() } else it }
-                        .padding(14.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(
-                        def.secondaryLabel,
-                        fontFamily = Hifi.mono,
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 1.4.sp,
-                        color = Hifi.ink2,
-                    )
-                }
-            }
+        Row(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .padding(start = 20.dp, end = 20.dp, bottom = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            if (def.secondaryLabel != null) PixelKey(def.secondaryLabel, onDismiss, Modifier.weight(1f))
+            PixelKey(def.primaryLabel, primary, Modifier.weight(1f), go = true)
         }
     }
 }

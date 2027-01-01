@@ -9,7 +9,7 @@
  *   fonts/images, hold music, fixture audio, and audio worklets.
  */
 
-const CACHE_VERSION = 'v1';
+const CACHE_VERSION = 'v2';
 const STATIC_CACHE = `clawkie-static-${CACHE_VERSION}`;
 const RUNTIME_CACHE = `clawkie-runtime-${CACHE_VERSION}`;
 const CACHE_PREFIX = 'clawkie-';

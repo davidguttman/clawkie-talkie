@@ -13,8 +13,8 @@ android {
         applicationId = "app.clawkietalkie"
         minSdk = 26
         targetSdk = 35
-        versionCode = 1001003
-        versionName = "1.1.2"
+        versionCode = 1002001
+        versionName = "1.2.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         // Transport defaults mirror the web client's Vite env fallbacks
